@@ -1003,6 +1003,234 @@
     </div>
   </div>
 
+  <!-- 2c. Edit Transaction Entry Modal -->
+  <div id="edit-tx-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Entry</h3>
+        <button onclick="closeModal('edit-tx-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveEditTx(event)" class="space-y-3 mt-4">
+        <input type="hidden" id="edit-tx-id" />
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Description</label>
+          <input type="text" id="edit-tx-desc" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
+            <input type="number" step="0.01" id="edit-tx-amount" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Date</label>
+            <input type="text" id="edit-tx-date" placeholder="e.g., 17 Dec" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Category</label>
+          <select id="edit-tx-category" onchange="syncEditTxSubTags()" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Sub-Tag</label>
+          <select id="edit-tx-subtag" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingTx()" class="text-xs text-red-500 hover:underline">Delete</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('edit-tx-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
+            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Changes</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2d. Add / Edit Subscription Modal -->
+  <div id="subscription-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 id="sub-modal-title" class="text-base font-semibold text-stone-800">Add Subscription</h3>
+        <button onclick="closeModal('subscription-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveSubscription(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="sub-edit-id" />
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Name</label>
+          <input type="text" id="sub-name-input" required placeholder="e.g., iCloud+, Spotify, Netflix" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
+            <input type="number" step="0.01" id="sub-amount-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Billing Cycle</label>
+            <select id="sub-cycle-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+              <option value="Monthly">Monthly</option>
+              <option value="Yearly">Yearly</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="sub-delete-btn" onclick="deleteEditingSub()" class="hidden text-xs text-red-500 hover:underline">Delete</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('subscription-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
+            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2e. Edit Task Modal -->
+  <div id="edit-task-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Task</h3>
+        <button onclick="closeModal('edit-task-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveEditTask(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="edit-task-id" />
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Task Title</label>
+          <input type="text" id="edit-task-title" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Context</label>
+            <select id="edit-task-context" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+              <option value="Work">🏢 Work</option>
+              <option value="Personal">🏡 Personal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Horizon</label>
+            <select id="edit-task-horizon" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+              <option value="Today">☀️ Today</option>
+              <option value="Later">🌤️ Later</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingTask()" class="text-xs text-red-500 hover:underline">Delete</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('edit-task-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
+            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2f. Edit Note Modal -->
+  <div id="edit-note-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Note</h3>
+        <button onclick="closeModal('edit-note-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveEditNote(event)" class="space-y-3 mt-4">
+        <input type="hidden" id="edit-note-id" />
+        <div class="flex gap-2">
+          <input type="text" id="edit-note-title" placeholder="Title (optional)" class="flex-1 px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          <select id="edit-note-tag" class="px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+            <option value="Work">Work</option>
+            <option value="Personal">Personal</option>
+            <option value="Link">Link</option>
+            <option value="Idea">Idea</option>
+          </select>
+        </div>
+        <textarea id="edit-note-body" rows="4" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></textarea>
+        <div class="flex items-center justify-between pt-1">
+          <button type="button" onclick="deleteEditingNote()" class="text-xs text-red-500 hover:underline">Delete</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('edit-note-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
+            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Note</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2g. Edit Habit Modal -->
+  <div id="edit-habit-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Weekly Habit</h3>
+        <button onclick="closeModal('edit-habit-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveEditHabit(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="edit-habit-id" />
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Habit Name</label>
+          <input type="text" id="edit-habit-name" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Weekly Goal (Times per Week)</label>
+          <select id="edit-habit-target" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+            <option value="2">2x / week</option>
+            <option value="3">3x / week</option>
+            <option value="4">4x / week</option>
+            <option value="5">5x / week</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingHabit()" class="text-xs text-red-500 hover:underline">Delete</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('edit-habit-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
+            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Habit</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2h. Edit Payback Claim Modal -->
+  <div id="edit-payback-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Payback Claim</h3>
+        <button onclick="closeModal('edit-payback-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveEditPayback(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="edit-payback-id" />
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Description</label>
+          <input type="text" id="edit-payback-desc" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
+            <input type="number" step="0.01" id="edit-payback-amount" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Date</label>
+            <input type="text" id="edit-payback-date" placeholder="e.g., 17 Dec" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingPayback()" class="text-xs text-red-500 hover:underline">Delete</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('edit-payback-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
+            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Claim</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 4. Add Weekly Habit Modal -->
   <div id="habit-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
@@ -1530,6 +1758,13 @@
         populateAccountDropdown('transfer-to-select', false);
         const toSel = document.getElementById('transfer-to-select');
         if (toSel && toSel.options.length > 1) toSel.selectedIndex = 1;
+      }
+      if (id === 'subscription-modal' && !document.getElementById('sub-edit-id').value) {
+        document.getElementById('sub-modal-title').textContent = 'Add Subscription';
+        document.getElementById('sub-name-input').value = '';
+        document.getElementById('sub-amount-input').value = '';
+        document.getElementById('sub-cycle-input').value = 'Monthly';
+        document.getElementById('sub-delete-btn').classList.add('hidden');
       }
       if (id === 'budget-modal') {
         const inp = document.getElementById('budget-target-input');
@@ -2136,25 +2371,203 @@
       saveState();
     };
 
-    window.logAllSubscriptionsToMonth = function () {
-      let added = 0;
-      appState.subscriptions.forEach((s) => {
-        const monthly = s.cycle === 'Yearly' ? s.amount / 12 : s.amount;
-        appState.transactions.unshift({
-          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          desc: `${s.name} (${s.cycle})`,
-          amount: Number(monthly.toFixed(2)),
-          categoryId: 'bills',
-          subTag: 'Subscriptions',
-          isClaim: false,
-          date: new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
-        });
-        added++;
-      });
-      if (added) {
-        saveState();
-        showToast(`Logged ${added} subscription(s) to this month.`, 'success');
+    window.openEditSubModal = function (id) {
+      const s = appState.subscriptions.find((x) => x.id === id);
+      if (!s) return;
+      document.getElementById('sub-edit-id').value = s.id;
+      document.getElementById('sub-name-input').value = s.name;
+      document.getElementById('sub-amount-input').value = s.amount;
+      document.getElementById('sub-cycle-input').value = s.cycle || 'Monthly';
+      document.getElementById('sub-modal-title').textContent = 'Edit Subscription';
+      document.getElementById('sub-delete-btn').classList.remove('hidden');
+      openModal('subscription-modal');
+    };
+
+    window.handleSaveSubscription = function (e) {
+      e.preventDefault();
+      const id = document.getElementById('sub-edit-id').value;
+      const name = document.getElementById('sub-name-input').value.trim();
+      const amount = parseFloat(document.getElementById('sub-amount-input').value) || 0;
+      const cycle = document.getElementById('sub-cycle-input').value;
+      if (id) {
+        const s = appState.subscriptions.find((x) => x.id === id);
+        if (s) { s.name = name; s.amount = amount; s.cycle = cycle; }
+      } else {
+        appState.subscriptions.push({ id: 'sub_' + Date.now(), name, amount, cycle });
       }
+      document.getElementById('sub-edit-id').value = '';
+      closeModal('subscription-modal');
+      saveState();
+    };
+
+    window.deleteEditingSub = function () {
+      const id = document.getElementById('sub-edit-id').value;
+      if (id) deleteSubscription(id);
+      document.getElementById('sub-edit-id').value = '';
+      closeModal('subscription-modal');
+    };
+
+    // Edit Transaction Entry
+    window.openEditTxModal = function (id) {
+      const t = appState.transactions.find((x) => x.id === id);
+      if (!t) return;
+      document.getElementById('edit-tx-id').value = t.id;
+      document.getElementById('edit-tx-desc').value = t.desc || '';
+      document.getElementById('edit-tx-amount').value = t.amount || 0;
+      document.getElementById('edit-tx-date').value = t.date || '';
+      populateCategoryDropdown('edit-tx-category');
+      document.getElementById('edit-tx-category').value = t.categoryId || 'other';
+      syncEditTxSubTags(t.subTag || '');
+      openModal('edit-tx-modal');
+    };
+
+    window.syncEditTxSubTags = function (selectedTag = '') {
+      const catId = document.getElementById('edit-tx-category').value;
+      const cat = appState.categories.find((c) => c.id === catId);
+      const sel = document.getElementById('edit-tx-subtag');
+      if (!sel) return;
+      const tags = cat?.tags || [];
+      sel.innerHTML = '<option value="">-- No Sub-Tag --</option>' +
+        tags.map((tg) => `<option value="${tg}" ${tg === selectedTag ? 'selected' : ''}>${tg}</option>`).join('');
+    };
+
+    window.handleSaveEditTx = function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-tx-id').value;
+      const t = appState.transactions.find((x) => x.id === id);
+      if (!t) return;
+      t.desc = document.getElementById('edit-tx-desc').value.trim();
+      t.amount = parseFloat(document.getElementById('edit-tx-amount').value) || 0;
+      t.date = document.getElementById('edit-tx-date').value.trim();
+      t.categoryId = document.getElementById('edit-tx-category').value;
+      t.subTag = document.getElementById('edit-tx-subtag').value;
+      closeModal('edit-tx-modal');
+      saveState();
+      showToast('Entry updated!', 'success');
+    };
+
+    window.deleteEditingTx = function () {
+      const id = document.getElementById('edit-tx-id').value;
+      if (id) deleteTransaction(id);
+      closeModal('edit-tx-modal');
+    };
+
+    // Edit Task
+    window.openEditTaskModal = function (id) {
+      const t = appState.tasks.find((x) => x.id === id);
+      if (!t) return;
+      document.getElementById('edit-task-id').value = t.id;
+      document.getElementById('edit-task-title').value = t.title;
+      document.getElementById('edit-task-context').value = t.context;
+      document.getElementById('edit-task-horizon').value = t.horizon;
+      openModal('edit-task-modal');
+    };
+
+    window.handleSaveEditTask = function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-task-id').value;
+      const t = appState.tasks.find((x) => x.id === id);
+      if (!t) return;
+      t.title = document.getElementById('edit-task-title').value.trim();
+      t.context = document.getElementById('edit-task-context').value;
+      t.horizon = document.getElementById('edit-task-horizon').value;
+      closeModal('edit-task-modal');
+      saveState();
+    };
+
+    window.deleteEditingTask = function () {
+      const id = document.getElementById('edit-task-id').value;
+      if (id) deleteTask(id);
+      closeModal('edit-task-modal');
+    };
+
+    // Edit Note
+    window.openEditNoteModal = function (id) {
+      const n = appState.notes.find((x) => x.id === id);
+      if (!n) return;
+      document.getElementById('edit-note-id').value = n.id;
+      document.getElementById('edit-note-title').value = n.title || '';
+      document.getElementById('edit-note-tag').value = n.tag || 'Work';
+      document.getElementById('edit-note-body').value = n.body || '';
+      openModal('edit-note-modal');
+    };
+
+    window.handleSaveEditNote = function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-note-id').value;
+      const n = appState.notes.find((x) => x.id === id);
+      if (!n) return;
+      n.title = document.getElementById('edit-note-title').value.trim();
+      n.tag = document.getElementById('edit-note-tag').value;
+      n.body = document.getElementById('edit-note-body').value.trim();
+      closeModal('edit-note-modal');
+      saveState();
+    };
+
+    window.deleteEditingNote = function () {
+      const id = document.getElementById('edit-note-id').value;
+      if (id) deleteNote(id);
+      closeModal('edit-note-modal');
+    };
+
+    // Edit Habit
+    window.openEditHabitModal = function (id) {
+      const h = appState.habits.find((x) => x.id === id);
+      if (!h) return;
+      document.getElementById('edit-habit-id').value = h.id;
+      document.getElementById('edit-habit-name').value = h.name;
+      document.getElementById('edit-habit-target').value = h.target;
+      openModal('edit-habit-modal');
+    };
+
+    window.handleSaveEditHabit = function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-habit-id').value;
+      const h = appState.habits.find((x) => x.id === id);
+      if (!h) return;
+      h.name = document.getElementById('edit-habit-name').value.trim();
+      h.target = parseInt(document.getElementById('edit-habit-target').value, 10) || 3;
+      if (h.doneCount > h.target) h.doneCount = h.target;
+      closeModal('edit-habit-modal');
+      saveState();
+    };
+
+    window.deleteEditingHabit = function () {
+      const id = document.getElementById('edit-habit-id').value;
+      if (id) deleteHabit(id);
+      closeModal('edit-habit-modal');
+    };
+
+    // Edit Payback Claim
+    window.openEditPaybackModal = function (id) {
+      const p = appState.paybacks.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById('edit-payback-id').value = p.id;
+      document.getElementById('edit-payback-desc').value = p.desc || '';
+      document.getElementById('edit-payback-amount').value = p.amount || 0;
+      document.getElementById('edit-payback-date').value = p.date || '';
+      openModal('edit-payback-modal');
+    };
+
+    window.handleSaveEditPayback = function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-payback-id').value;
+      const p = appState.paybacks.find((x) => x.id === id);
+      if (!p) return;
+      p.desc = document.getElementById('edit-payback-desc').value.trim();
+      p.amount = parseFloat(document.getElementById('edit-payback-amount').value) || 0;
+      p.date = document.getElementById('edit-payback-date').value.trim();
+      closeModal('edit-payback-modal');
+      saveState();
+    };
+
+    window.deleteEditingPayback = function () {
+      const id = document.getElementById('edit-payback-id').value;
+      if (id) {
+        appState.paybacks = appState.paybacks.filter((p) => p.id !== id);
+        saveState();
+      }
+      closeModal('edit-payback-modal');
     };
 
     window.openAddAssetModal = function () {
@@ -2445,6 +2858,52 @@
       saveState();
     };
 
+    window.populateEditTxSubTags = function (selectedTag = '') {
+      const catId = document.getElementById('edit-tx-cat').value;
+      const cat = appState.categories.find((c) => c.id === catId);
+      const sel = document.getElementById('edit-tx-subtag');
+      if (!sel) return;
+      const tags = (cat && Array.isArray(cat.tags)) ? cat.tags : [];
+      sel.innerHTML = '<option value="">-- No Sub-Tag --</option>' +
+        tags.map((t) => `<option value="${t}" ${t === selectedTag ? 'selected' : ''}>${t}</option>`).join('');
+    };
+
+    window.openEditTransactionModal = function (id) {
+      const t = appState.transactions.find((x) => x.id === id);
+      if (!t) return;
+      document.getElementById('edit-tx-id').value = t.id;
+      document.getElementById('edit-tx-desc').value = t.desc || '';
+      document.getElementById('edit-tx-amount').value = Number(t.amount || 0).toFixed(2);
+      document.getElementById('edit-tx-date').value = t.date || '';
+      populateCategoryDropdown('edit-tx-cat');
+      document.getElementById('edit-tx-cat').value = t.categoryId || 'other';
+      populateEditTxSubTags(t.subTag || '');
+      openModal('edit-tx-modal');
+    };
+
+    window.handleUpdateTransaction = function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-tx-id').value;
+      const t = appState.transactions.find((x) => x.id === id);
+      if (!t) return;
+      t.desc = document.getElementById('edit-tx-desc').value.trim();
+      t.amount = parseFloat(document.getElementById('edit-tx-amount').value) || 0;
+      t.date = document.getElementById('edit-tx-date').value.trim() || t.date;
+      t.categoryId = document.getElementById('edit-tx-cat').value || 'other';
+      t.subTag = document.getElementById('edit-tx-subtag').value || '';
+      closeModal('edit-tx-modal');
+      saveState();
+      showToast('Entry updated!', 'success');
+    };
+
+    window.deleteEditingTransaction = function () {
+      const id = document.getElementById('edit-tx-id').value;
+      appState.transactions = appState.transactions.filter((t) => t.id !== id);
+      closeModal('edit-tx-modal');
+      saveState();
+      showToast('Entry deleted.', 'info');
+    };
+
     // ==========================================
     // BACKUP / EXPORT / SAMPLE DATA
     // ==========================================
@@ -2517,6 +2976,7 @@
             <span class="text-sm truncate ${t.done ? 'line-through text-stone-400' : 'text-stone-700'}">${t.title}</span>
           </button>
           <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openEditTaskModal('${t.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit task"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
             <button onclick="toggleTaskHorizon('${t.id}')" class="px-2 py-1 text-[10px] rounded-lg bg-white border border-sand-200 text-stone-500 hover:bg-sand-100">${t.horizon === 'Today' ? '→ Later' : '→ Today'}</button>
             <button onclick="deleteTask('${t.id}')" class="p-1 text-stone-400 hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>
@@ -2556,7 +3016,8 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${bubbles}
-                <button onclick="deleteHabit('${h.id}')" class="ml-1 text-stone-300 hover:text-red-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                <button onclick="openEditHabitModal('${h.id}')" class="ml-1 text-stone-300 hover:text-sage-600" title="Edit habit"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                <button onclick="deleteHabit('${h.id}')" class="text-stone-300 hover:text-red-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>`;
         }).join('') || '<p class="text-xs text-stone-400 italic">Tap "+ Habit" to add gentle weekly goals.</p>';
@@ -2578,6 +3039,7 @@
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sand-100 text-stone-600">${n.tag}</span>
               <div class="flex items-center gap-1">
+                <button onclick="openEditNoteModal('${n.id}')" class="p-1 rounded-lg text-stone-400 hover:text-sage-600" title="Edit note"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button onclick="togglePinNote('${n.id}')" class="p-1 rounded-lg ${n.pinned ? 'text-sage-600 bg-sage-50' : 'text-stone-400 hover:text-stone-600'}" title="Pin note"><i data-lucide="pin" class="w-3.5 h-3.5"></i></button>
                 <button onclick="copyNoteBody('${n.id}')" class="p-1 rounded-lg text-stone-400 hover:text-stone-700" title="Copy"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
                 <button onclick="deleteNote('${n.id}')" class="p-1 rounded-lg text-stone-400 hover:text-red-500" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
@@ -2675,13 +3137,14 @@
         const tagBadge = t.subTag ? `<span class="px-1.5 py-0.5 rounded bg-sage-50 text-sage-700 font-medium">${t.subTag}</span>` : '';
         return `
         <div class="flex items-center justify-between py-2.5 text-xs">
-          <div>
-            <p class="font-medium text-stone-800">${t.desc}</p>
+          <button type="button" onclick="openEditTxModal('${t.id}')" class="text-left flex-1 min-w-0 pr-2 hover:opacity-80">
+            <p class="font-medium text-stone-800 truncate">${t.desc}</p>
             <p class="text-[10px] text-stone-400 flex items-center gap-1.5 mt-0.5">${t.date || ''} · ${catName} ${tagBadge}</p>
-          </div>
-          <div class="flex items-center gap-2">
+          </button>
+          <div class="flex items-center gap-2 shrink-0">
             <span class="font-semibold text-stone-800 money-value">${fmtRM(t.amount)}</span>
-            <button onclick="deleteTransaction('${t.id}')" class="text-stone-300 hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="openEditTxModal('${t.id}')" class="text-stone-300 hover:text-sage-600" title="Edit entry"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="deleteTransaction('${t.id}')" class="text-stone-300 hover:text-red-500" title="Delete entry"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>
         </div>`;
       }).join('') || '<p class="text-xs text-stone-400 italic py-3">No expenses logged this month.</p>';
@@ -2691,20 +3154,22 @@
       document.getElementById('subs-monthly-baseline').textContent = `${fmtRM(subsBaseline)}/mo`;
       document.getElementById('subscriptions-list').innerHTML = appState.subscriptions.map((s) => `
         <div class="flex items-center justify-between p-2 rounded-xl bg-cream/60 border border-sand-100 text-xs">
-          <div><span class="font-medium text-stone-700">${s.name}</span> <span class="text-[10px] text-stone-400">(${s.cycle})</span></div>
-          <div class="flex items-center gap-2">
+          <button type="button" onclick="openEditSubModal('${s.id}')" class="text-left flex-1 min-w-0 pr-2 hover:opacity-80"><span class="font-medium text-stone-700">${s.name}</span> <span class="text-[10px] text-stone-400">(${s.cycle})</span></button>
+          <div class="flex items-center gap-2 shrink-0">
             <span class="font-semibold money-value">${fmtRM(s.amount)}</span>
-            <button onclick="deleteSubscription('${s.id}')" class="text-stone-300 hover:text-red-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="openEditSubModal('${s.id}')" class="text-stone-300 hover:text-sage-600" title="Edit subscription"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+            <button type="button" onclick="deleteSubscription('${s.id}')" class="text-stone-300 hover:text-red-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
           </div>
         </div>`).join('') || '<p class="text-xs text-stone-400 italic">No subscriptions yet.</p>';
 
       // Paybacks
       document.getElementById('pending-payback-list').innerHTML = pending.map((p) => `
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/50 border border-amber-100 text-xs">
-          <div><p class="font-medium text-stone-800">${p.desc}</p><p class="text-[10px] text-stone-400">${p.date || ''}</p></div>
-          <div class="flex items-center gap-2">
+          <button type="button" onclick="openEditPaybackModal('${p.id}')" class="text-left flex-1 min-w-0 pr-2 hover:opacity-80"><p class="font-medium text-stone-800 truncate">${p.desc}</p><p class="text-[10px] text-stone-400">${p.date || ''}</p></button>
+          <div class="flex items-center gap-1.5 shrink-0">
             <span class="font-bold text-amber-800 money-value">${fmtRM(p.amount)}</span>
-            <button onclick="openSettlePaybackModal('${p.id}')" class="px-2 py-1 rounded-lg bg-sage-600 text-white text-[10px] font-medium">Mark Paid</button>
+            <button type="button" onclick="openEditPaybackModal('${p.id}')" class="text-stone-400 hover:text-sage-600 p-0.5" title="Edit claim"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+            <button type="button" onclick="openSettlePaybackModal('${p.id}')" class="px-2 py-1 rounded-lg bg-sage-600 text-white text-[10px] font-medium">Mark Paid</button>
           </div>
         </div>`).join('') || '<p class="text-xs text-stone-400 italic">No pending claims.</p>';
 
