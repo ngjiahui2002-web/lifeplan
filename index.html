@@ -976,40 +976,28 @@
     </div>
   </div>
 
-  <!-- 3. Add Subscription Modal -->
-  <div id="subscription-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- 2b. Edit / Delete Sub-Tag Modal -->
+  <div id="edit-tag-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
       <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Add Subscription</h3>
-        <button onclick="closeModal('subscription-modal')" class="text-stone-400 hover:text-stone-600">
+        <h3 class="text-base font-semibold text-stone-800">Edit Sub-Tag</h3>
+        <button onclick="closeModal('edit-tag-modal')" class="text-stone-400 hover:text-stone-600">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form onsubmit="handleAddSubscription(event)" class="space-y-3.5 mt-4">
+      <form onsubmit="handleRenameSubTag(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="edit-tag-cat-id" />
+        <input type="hidden" id="edit-tag-old-name" />
         <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Service Name</label>
-          <input type="text" id="sub-name-input" required placeholder="e.g., iCloud+, Phone Plan, Spotify" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          <label class="block text-xs font-medium text-stone-600 mb-1">Sub-Tag Name</label>
+          <input type="text" id="edit-tag-new-name" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
-            <input type="number" step="0.01" id="sub-amount-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="handleDeleteSubTag()" class="text-xs text-red-500 hover:underline">Delete Sub-Tag</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('edit-tag-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
+            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Name</button>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Billing Cycle</label>
-            <select id="sub-cycle-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-              <option value="Monthly">Monthly</option>
-              <option value="Yearly">Yearly</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Note (Optional)</label>
-          <input type="text" id="sub-note-input" placeholder="e.g., Auto-deduct 15th" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('subscription-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Subscription</button>
         </div>
       </form>
     </div>
@@ -1442,6 +1430,7 @@
     let privacyBlurOn = false;
     let currentTab = 'tasks';
     let pendingParsedItems = [];
+    let expandedCategoryIds = {};
 
     const DEFAULT_CATEGORIES = [
       { id: 'food', name: 'Food & Drinks', icon: 'utensils', tags: ['Lunch', 'Dinner', 'Coffee / Tea', 'Groceries'] },
@@ -2086,24 +2075,60 @@
       const cat = appState.categories.find((c) => c.id === catId);
       if (cat && name && !cat.tags.includes(name)) {
         cat.tags.push(name);
+        expandedCategoryIds[catId] = true;
         saveState();
+        showToast(`Added "${name}" under ${cat.name}`, 'success');
       }
       document.getElementById('custom-tag-name-input').value = '';
       closeModal('custom-tag-modal');
     };
 
-    window.handleAddSubscription = function (e) {
+    window.toggleCategoryExpand = function (catId) {
+      expandedCategoryIds[catId] = !expandedCategoryIds[catId];
+      renderMoney();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    };
+
+    window.openEditSubTagModal = function (catId, tagName) {
+      document.getElementById('edit-tag-cat-id').value = catId;
+      document.getElementById('edit-tag-old-name').value = tagName;
+      document.getElementById('edit-tag-new-name').value = tagName;
+      openModal('edit-tag-modal');
+    };
+
+    window.handleRenameSubTag = function (e) {
       e.preventDefault();
-      appState.subscriptions.push({
-        id: 's_' + Date.now(),
-        name: document.getElementById('sub-name-input').value.trim(),
-        amount: parseFloat(document.getElementById('sub-amount-input').value) || 0,
-        cycle: document.getElementById('sub-cycle-input').value,
-        note: document.getElementById('sub-note-input').value.trim()
+      const catId = document.getElementById('edit-tag-cat-id').value;
+      const oldName = document.getElementById('edit-tag-old-name').value;
+      const newName = document.getElementById('edit-tag-new-name').value.trim();
+      const cat = appState.categories.find((c) => c.id === catId);
+      if (!cat || !newName) return;
+      if (newName !== oldName && cat.tags.includes(newName)) {
+        showToast('A sub-tag with that name already exists.', 'error');
+        return;
+      }
+      const idx = cat.tags.indexOf(oldName);
+      if (idx !== -1) cat.tags[idx] = newName;
+      // Update any existing transactions using this sub-tag
+      appState.transactions.forEach((t) => {
+        if (t.categoryId === catId && t.subTag === oldName) {
+          t.subTag = newName;
+        }
       });
-      e.target.reset();
-      closeModal('subscription-modal');
+      closeModal('edit-tag-modal');
       saveState();
+      showToast(`Renamed "${oldName}" → "${newName}"`, 'success');
+    };
+
+    window.handleDeleteSubTag = function () {
+      const catId = document.getElementById('edit-tag-cat-id').value;
+      const oldName = document.getElementById('edit-tag-old-name').value;
+      const cat = appState.categories.find((c) => c.id === catId);
+      if (!cat) return;
+      cat.tags = cat.tags.filter((t) => t !== oldName);
+      closeModal('edit-tag-modal');
+      saveState();
+      showToast(`Removed sub-tag "${oldName}"`, 'info');
     };
 
     window.deleteSubscription = function (id) {
@@ -2356,16 +2381,21 @@
     function renderParsedItems() {
       const container = document.getElementById('parsed-items-container');
       if (!container) return;
-      const catOpts = appState.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
       const accOpts = '<option value="">No account deduction</option>' + appState.assets.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
-      container.innerHTML = pendingParsedItems.map((item, idx) => `
+      container.innerHTML = pendingParsedItems.map((item, idx) => {
+        const catOpts = appState.categories.map((c) => `<option value="${c.id}" ${c.id === item.categoryId ? 'selected' : ''}>${c.name}</option>`).join('');
+        const activeCat = appState.categories.find((c) => c.id === item.categoryId) || appState.categories[0];
+        const tagOpts = '<option value="">-- Sub-Tag (optional) --</option>' +
+          (activeCat?.tags || []).map((t) => `<option value="${t}" ${t === item.subTag ? 'selected' : ''}>${t}</option>`).join('');
+        return `
         <div class="p-3 rounded-xl bg-cream border border-sand-200 space-y-2 text-xs">
           <div class="grid grid-cols-3 gap-2">
             <input type="text" value="${item.desc}" placeholder="Description" onchange="window._updParsed(${idx}, 'desc', this.value)" class="col-span-2 px-2.5 py-1.5 bg-white border border-sand-200 rounded-lg" />
             <input type="number" step="0.01" value="${item.amount}" placeholder="RM" onchange="window._updParsed(${idx}, 'amount', this.value)" class="px-2.5 py-1.5 bg-white border border-sand-200 rounded-lg" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-3 gap-2">
             <select onchange="window._updParsed(${idx}, 'categoryId', this.value)" class="px-2 py-1.5 bg-white border border-sand-200 rounded-lg">${catOpts}</select>
+            <select onchange="window._updParsed(${idx}, 'subTag', this.value)" class="px-2 py-1.5 bg-white border border-sand-200 rounded-lg">${tagOpts}</select>
             <select onchange="window._updParsed(${idx}, 'accountId', this.value)" class="px-2 py-1.5 bg-white border border-sand-200 rounded-lg">${accOpts}</select>
           </div>
           <div class="flex items-center justify-between">
@@ -2376,9 +2406,16 @@
             <button type="button" onclick="window._rmParsed(${idx})" class="text-red-500 hover:underline">Remove</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
-    window._updParsed = (idx, key, val) => { pendingParsedItems[idx][key] = key === 'amount' ? parseFloat(val) || 0 : val; };
+    window._updParsed = (idx, key, val) => {
+      pendingParsedItems[idx][key] = key === 'amount' ? parseFloat(val) || 0 : val;
+      if (key === 'categoryId') {
+        pendingParsedItems[idx].subTag = '';
+        renderParsedItems();
+      }
+    };
     window._rmParsed = (idx) => { pendingParsedItems.splice(idx, 1); renderParsedItems(); };
 
     window.saveConfirmedTransactions = function () {
@@ -2555,56 +2592,99 @@
     }
 
     function renderMoney() {
-      document.getElementById('current-month-heading').textContent = `${appState.monthLabel} Snapshot`;
+      // Update top summary metrics & derive pending/settled paybacks
+      const monthHeading = document.getElementById('current-month-heading');
+      if (monthHeading) monthHeading.textContent = `${appState.monthLabel} Snapshot`;
+
       const trueSpend = appState.transactions.filter((t) => !t.isClaim).reduce((s, t) => s + Number(t.amount || 0), 0);
-      const pending = appState.paybacks.filter((p) => !p.settled);
-      const settled = appState.paybacks.filter((p) => p.settled);
+      const target = Number(appState.budgetTarget || 2500);
+      const pct = target > 0 ? Math.min(100, Math.round((trueSpend / target) * 100)) : 0;
+      const spendEl = document.getElementById('metric-true-spend');
+      if (spendEl) spendEl.textContent = fmtRM(trueSpend);
+      const targetEl = document.getElementById('metric-budget-target');
+      if (targetEl) targetEl.textContent = `/ ${fmtRM(target)}`;
+      const barEl = document.getElementById('budget-progress-bar');
+      if (barEl) barEl.style.width = `${pct}%`;
+
+      const pending = (appState.paybacks || []).filter((p) => !p.settled);
+      const settled = (appState.paybacks || []).filter((p) => p.settled);
       const pendingTotal = pending.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const pendingEl = document.getElementById('metric-pending-payback');
+      if (pendingEl) pendingEl.textContent = fmtRM(pendingTotal);
+      const pendingCountEl = document.getElementById('metric-pending-count');
+      if (pendingCountEl) pendingCountEl.textContent = `${pending.length} item${pending.length === 1 ? '' : 's'}`;
 
       const liquidTypes = ['Bank / eWallet', 'Cash', 'Multi-Currency'];
       const bankTotal = appState.assets.filter((a) => liquidTypes.includes(a.type)).reduce((s, a) => s + Number(a.balance || 0), 0);
       const investTotal = appState.assets.filter((a) => !liquidTypes.includes(a.type)).reduce((s, a) => s + Number(a.balance || 0), 0);
+      const totalAssets = bankTotal + investTotal;
+      const totalEl = document.getElementById('metric-total-assets');
+      if (totalEl) totalEl.textContent = fmtRM(totalAssets);
+      const bankEl = document.getElementById('metric-bank-total');
+      if (bankEl) bankEl.textContent = fmtRM(bankTotal);
+      const investEl = document.getElementById('metric-invest-total');
+      if (investEl) investEl.textContent = fmtRM(investTotal);
+      const bankSub = document.getElementById('card-bank-subtotal');
+      if (bankSub) bankSub.textContent = fmtRM(bankTotal);
+      const investSub = document.getElementById('card-invest-subtotal');
+      if (investSub) investSub.textContent = fmtRM(investTotal);
 
-      document.getElementById('metric-true-spend').textContent = fmtRM(trueSpend);
-      document.getElementById('metric-budget-target').textContent = `/ ${fmtRM(appState.budgetTarget)}`;
-      const pct = Math.min(100, Math.round((trueSpend / (appState.budgetTarget || 1)) * 100));
-      document.getElementById('budget-progress-bar').style.width = `${pct}%`;
-
-      document.getElementById('metric-pending-payback').textContent = fmtRM(pendingTotal);
-      document.getElementById('metric-pending-count').textContent = `${pending.length} items`;
-      document.getElementById('metric-total-assets').textContent = fmtRM(bankTotal + investTotal);
-      document.getElementById('metric-bank-total').textContent = fmtRM(bankTotal);
-      document.getElementById('metric-invest-total').textContent = fmtRM(investTotal);
-      document.getElementById('card-bank-subtotal').textContent = fmtRM(bankTotal);
-      document.getElementById('card-invest-subtotal').textContent = fmtRM(investTotal);
-
-      // Categories
+      // Categories (Expandable Accordion with Sub-Tags & RM Totals)
       const catList = document.getElementById('category-breakdown-list');
       catList.innerHTML = appState.categories.map((c) => {
-        const sum = appState.transactions.filter((t) => t.categoryId === c.id).reduce((s, t) => s + Number(t.amount || 0), 0);
+        const catTxs = appState.transactions.filter((t) => t.categoryId === c.id);
+        const sum = catTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
+        const isOpen = !!expandedCategoryIds[c.id];
+        const tags = Array.isArray(c.tags) ? c.tags : [];
+        const tagRows = tags.map((tag) => {
+          const tagSum = catTxs.filter((t) => t.subTag === tag).reduce((s, t) => s + Number(t.amount || 0), 0);
+          const safeTag = tag.replace(/'/g, "\\'");
+          return `
+            <div class="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg bg-white border border-sand-100">
+              <span class="text-stone-600 truncate pr-2">${tag}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-medium text-stone-700 money-value">${fmtRM(tagSum)}</span>
+                <button type="button" onclick="openEditSubTagModal('${c.id}', '${safeTag}')" class="text-stone-400 hover:text-sage-600 p-0.5" title="Edit or delete sub-tag">
+                  <i data-lucide="pencil" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </div>`;
+        }).join('');
         return `
-          <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream/60 border border-sand-100 text-xs">
-            <div class="flex items-center gap-2">
-              <i data-lucide="${c.icon || 'tag'}" class="w-4 h-4 text-sage-600"></i>
-              <span class="font-medium text-stone-700">${c.name}</span>
-            </div>
-            <span class="font-semibold text-stone-800 money-value">${fmtRM(sum)}</span>
+          <div class="rounded-xl bg-cream/60 border border-sand-100 overflow-hidden">
+            <button type="button" onclick="toggleCategoryExpand('${c.id}')" class="w-full flex items-center justify-between p-2.5 hover:bg-sand-100/60 transition text-xs text-left">
+              <div class="flex items-center gap-2">
+                <i data-lucide="${isOpen ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5 text-stone-400"></i>
+                <i data-lucide="${c.icon || 'tag'}" class="w-4 h-4 text-sage-600"></i>
+                <span class="font-medium text-stone-700">${c.name}</span>
+                ${tags.length ? `<span class="text-[10px] text-stone-400">(${tags.length})</span>` : ''}
+              </div>
+              <span class="font-semibold text-stone-800 money-value">${fmtRM(sum)}</span>
+            </button>
+            ${isOpen ? `
+              <div class="px-3 pb-3 pt-1.5 border-t border-sand-100 space-y-1.5">
+                ${tagRows || '<p class="text-[11px] text-stone-400 italic">No sub-tags yet. Click "+ Add Sub-Tag" above.</p>'}
+              </div>` : ''}
           </div>`;
       }).join('');
 
       // Transactions
       const txList = document.getElementById('transactions-list');
-      txList.innerHTML = appState.transactions.map((t) => `
+      txList.innerHTML = appState.transactions.map((t) => {
+        const catName = appState.categories.find((c) => c.id === t.categoryId)?.name || 'Other';
+        const tagBadge = t.subTag ? `<span class="px-1.5 py-0.5 rounded bg-sage-50 text-sage-700 font-medium">${t.subTag}</span>` : '';
+        return `
         <div class="flex items-center justify-between py-2.5 text-xs">
           <div>
             <p class="font-medium text-stone-800">${t.desc}</p>
-            <p class="text-[10px] text-stone-400">${t.date || ''} · ${appState.categories.find((c) => c.id === t.categoryId)?.name || 'Other'}</p>
+            <p class="text-[10px] text-stone-400 flex items-center gap-1.5 mt-0.5">${t.date || ''} · ${catName} ${tagBadge}</p>
           </div>
           <div class="flex items-center gap-2">
             <span class="font-semibold text-stone-800 money-value">${fmtRM(t.amount)}</span>
             <button onclick="deleteTransaction('${t.id}')" class="text-stone-300 hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
           </div>
-        </div>`).join('') || '<p class="text-xs text-stone-400 italic py-3">No expenses logged this month.</p>';
+        </div>`;
+      }).join('') || '<p class="text-xs text-stone-400 italic py-3">No expenses logged this month.</p>';
 
       // Subscriptions
       const subsBaseline = appState.subscriptions.reduce((s, x) => s + (x.cycle === 'Yearly' ? x.amount / 12 : x.amount), 0);
