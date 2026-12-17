@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Life Bridge" />
+  <meta name="theme-color" content="#2D4A3E" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <title>Desk & Life Bridge</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF9F6',
+            sage: {
+              50: '#F2F7F4',
+              100: '#E2ECE6',
+              200: '#C5D9CD',
+              500: '#3D7A5B',
+              600: '#2D5A43',
+              700: '#224533',
+            },
+            terracotta: {
+              50: '#FDF6F3',
+              100: '#FAEAE3',
+              500: '#C86D51',
+              600: '#B0583D',
+            },
+            sand: {
+              100: '#F3F1EC',
+              200: '#E6E2D8',
+              300: '#D5CFC2',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #1F2937;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .privacy-blur {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 0.2s ease;
+    }
+    /* Phone View Simulation Mode on Desktop */
+    body.phone-view-mode {
+      background-color: #EAE7DF;
+    }
+    body.phone-view-mode #app-shell {
+      max-width: 430px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background-color: #FAF8F5;
+      border-left: 1px solid #E6E2D8;
+      border-right: 1px solid #E6E2D8;
+      box-shadow: 0 20px 50px -15px rgba(28, 25, 23, 0.14);
+      padding-bottom: 4.75rem;
+    }
+    body.phone-view-mode .desktop-grid-override {
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+    }
+    body.phone-view-mode .desktop-col-override {
+      grid-column: span 1 / span 1 !important;
+    }
+    body.phone-view-mode .desktop-header-search {
+      order: 3 !important;
+      width: 100% !important;
+    }
+    body.phone-view-mode .hide-in-phone-view {
+      display: none !important;
+    }
+    body.phone-view-mode #mobile-bottom-nav {
+      display: flex !important;
+      max-width: 430px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D5CFC2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B8B0A0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cream text-stone-800 antialiased">
+
+  <!-- 4-Digit PIN Lock & Setup Overlay (Supports Keyboard 0-9, Numpad, Backspace, Escape + Touch Keypad) -->
+  <div id="pin-lock-overlay" class="hidden fixed inset-0 z-50 bg-[#FAF9F6]/95 backdrop-blur-lg flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-sand-200 max-w-xs w-full p-6 shadow-xl text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-sage-600 text-white flex items-center justify-center mx-auto shadow-sm">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h2 id="pin-overlay-title" class="text-base font-semibold text-stone-800">Desk & Life Bridge</h2>
+        <p id="pin-overlay-subtitle" class="text-xs text-stone-500 mt-1">Enter your 4-digit PIN to unlock</p>
+        <p class="text-[11px] text-sage-600 font-medium mt-1">Type on keyboard or tap below</p>
+      </div>
+
+      <!-- 4 PIN Dots -->
+      <div class="flex items-center justify-center gap-3.5 py-1.5" id="pin-dots">
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all"></span>
+      </div>
+      <p id="pin-error-msg" class="text-[11px] text-red-500 font-medium min-h-[16px]"></p>
+
+      <!-- Touch Keypad -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="pressPinDigit('1')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">1</button>
+        <button type="button" onclick="pressPinDigit('2')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">2</button>
+        <button type="button" onclick="pressPinDigit('3')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">3</button>
+        <button type="button" onclick="pressPinDigit('4')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">4</button>
+        <button type="button" onclick="pressPinDigit('5')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">5</button>
+        <button type="button" onclick="pressPinDigit('6')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">6</button>
+        <button type="button" onclick="pressPinDigit('7')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">7</button>
+        <button type="button" onclick="pressPinDigit('8')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">8</button>
+        <button type="button" onclick="pressPinDigit('9')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">9</button>
+        <button type="button" id="pin-cancel-btn" onclick="cancelPinSetup()" class="py-3 rounded-xl text-xs font-medium text-stone-500 hover:bg-sand-100 transition">Cancel</button>
+        <button type="button" onclick="pressPinDigit('0')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">0</button>
+        <button type="button" onclick="backspacePinDigit()" class="py-3 rounded-xl text-stone-500 hover:text-stone-800 hover:bg-sand-100 flex items-center justify-center transition" title="Backspace">
+          <i data-lucide="delete" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell Wrapper -->
+  <div id="app-shell" class="min-h-screen flex flex-col w-full transition-all duration-300">
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed bottom-20 sm:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-sand-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Brand / App Title -->
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-sage-600 text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="compass" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="text-base sm:text-lg font-semibold tracking-tight text-stone-800 leading-tight">Desk & Life Bridge</h1>
+              <p id="sync-status-text" class="text-[11px] text-stone-500 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>
+                <span>Session Mode</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Global Search Bar -->
+          <div class="desktop-header-search order-3 md:order-2 w-full md:w-72 lg:w-96 relative">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              type="text"
+              id="global-search"
+              placeholder="Search tasks, notes, or expenses..."
+              class="w-full pl-9 pr-8 py-2 text-sm bg-white border border-sand-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition placeholder:text-stone-400"
+            />
+            <button
+              id="clear-search-btn"
+              onclick="clearGlobalSearch()"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
+              title="Clear search"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Header Action Controls -->
+          <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2">
+            <!-- PWA Install App Button (Appears automatically on Chrome/Edge/Desktop when installable) -->
+            <button
+              id="pwa-install-btn"
+              onclick="triggerPwaInstall()"
+              class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#2D4A3E] hover:bg-[#22392F] text-white transition shadow-2xs"
+              title="Install Desk & Life Bridge as a standalone app"
+            >
+              <i data-lucide="download-cloud" class="w-4 h-4"></i>
+              <span>Install App</span>
+            </button>
+
+            <!-- Phone / Desktop View Switcher -->
+            <button
+              id="view-mode-toggle-btn"
+              onclick="togglePhoneViewMode()"
+              class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition shadow-2xs bg-white border-sand-200 text-stone-700 hover:bg-sand-100"
+              title="Switch between Desktop and Phone preview frame"
+            >
+              <i id="view-mode-icon" data-lucide="smartphone" class="w-4 h-4 text-stone-600"></i>
+              <span id="view-mode-label">Phone View</span>
+            </button>
+
+            <!-- Office Privacy Blur Toggle -->
+            <button
+              id="privacy-toggle-btn"
+              onclick="togglePrivacyMode()"
+              class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium border transition shadow-2xs bg-white border-sand-200 text-stone-700 hover:bg-sand-100"
+              title="Blur personal & financial info at office desk"
+            >
+              <i id="privacy-icon" data-lucide="eye" class="w-4 h-4 text-sage-600"></i>
+              <span id="privacy-label" class="hide-in-phone-view hidden sm:inline">Office Blur: Off</span>
+            </button>
+
+            <!-- 4-Digit PIN Lock Trigger -->
+            <button
+              id="pin-header-btn"
+              onclick="handlePinHeaderClick()"
+              class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-white border border-sand-200 text-stone-700 hover:bg-sand-100 transition shadow-2xs"
+              title="Set or lock with 4-digit PIN"
+            >
+              <i id="pin-header-icon" data-lucide="lock" class="w-4 h-4 text-stone-600"></i>
+              <span id="pin-header-label" class="hide-in-phone-view hidden sm:inline">Set PIN</span>
+            </button>
+
+            <!-- Data Backup & Export Modal Trigger -->
+            <button
+              onclick="openModal('backup-modal')"
+              class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-white border border-sand-200 text-stone-700 hover:bg-sand-100 transition shadow-2xs"
+              title="Export CSV / JSON Backup"
+            >
+              <i data-lucide="download" class="w-4 h-4 text-stone-600"></i>
+              <span class="hide-in-phone-view hidden sm:inline">Backup</span>
+            </button>
+
+            <!-- Account / Cloud Sync Status -->
+            <button
+              id="auth-btn"
+              onclick="openModal('auth-modal')"
+              class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-sage-50 border border-sage-200 text-sage-700 hover:bg-sage-100 transition"
+              title="Cloud Sync Settings"
+            >
+              <i data-lucide="cloud" class="w-4 h-4"></i>
+              <span id="auth-btn-label" class="hide-in-phone-view hidden sm:inline">Cloud Sync</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav id="desktop-top-nav" class="hide-in-phone-view hidden sm:flex items-center gap-1.5 mt-3 pt-2.5 border-t border-sand-200/70 overflow-x-auto">
+          <button
+            onclick="switchTab('tasks')"
+            id="tab-btn-tasks"
+            class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap bg-stone-800 text-white shadow-2xs"
+          >
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+            <span>Daily Tasks</span>
+            <span id="badge-tasks" class="text-[11px] px-1.5 py-0.5 rounded-full bg-white/20 text-white">0</span>
+          </button>
+
+          <button
+            onclick="switchTab('scratchpad')"
+            id="tab-btn-scratchpad"
+            class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap text-stone-600 hover:bg-sand-100"
+          >
+            <i data-lucide="sticky-note" class="w-4 h-4"></i>
+            <span>Quick Scratchpad</span>
+            <span id="badge-notes" class="text-[11px] px-1.5 py-0.5 rounded-full bg-sand-200 text-stone-600">0</span>
+          </button>
+
+          <button
+            onclick="switchTab('money')"
+            id="tab-btn-money"
+            class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap text-stone-600 hover:bg-sand-100"
+          >
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span>Money Snapshot</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Sample Data Notice Banner -->
+    <div id="sample-banner" class="hidden bg-terracotta-50 border-b border-terracotta-100 px-4 py-2 text-xs text-stone-700">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-terracotta-500 shrink-0"></i>
+          <span>Starter sample data is loaded so you can test search, Office Blur, and Money Snapshot right away.</span>
+        </div>
+        <button
+          onclick="clearSampleData()"
+          class="px-2.5 py-1 rounded-lg bg-white border border-terracotta-200 text-terracotta-600 font-medium hover:bg-terracotta-100 transition"
+        >
+          Clear Sample Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 pb-24 sm:pb-8">
+
+      <!-- ========================================== -->
+      <!-- TAB 1: DAILY TASKS                         -->
+      <!-- ========================================== -->
+      <section id="view-tasks" class="space-y-6">
+        <!-- Quick Add Task Bar -->
+        <div class="bg-white rounded-2xl border border-sand-200 p-4 shadow-2xs">
+          <form id="add-task-form" onsubmit="handleAddTask(event)" class="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              id="new-task-input"
+              required
+              placeholder="Add a task (e.g., Follow up admissions inquiry, or Pick up parcel)..."
+              class="flex-1 px-3.5 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500"
+            />
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <select
+                id="new-task-context"
+                class="px-3 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl text-stone-700 focus:outline-none focus:border-sage-500"
+              >
+                <option value="Work">🏢 Work</option>
+                <option value="Personal">🏡 Personal</option>
+              </select>
+
+              <select
+                id="new-task-horizon"
+                class="px-3 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl text-stone-700 focus:outline-none focus:border-sage-500"
+              >
+                <option value="Today">☀️ Today</option>
+                <option value="Later">🌤️ Later</option>
+              </select>
+
+              <button
+                type="submit"
+                class="w-full sm:w-auto px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition flex items-center justify-center gap-1.5 shadow-2xs"
+              >
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Anti-Guilt Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-sand-100 text-xs text-stone-500">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sage-50 text-sage-700 font-medium">
+                Anti-Guilt Mode
+              </span>
+              <span>No overdue warnings—park things in "Later" anytime.</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                onclick="moveUnfinishedToLater()"
+                class="px-2.5 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-700 font-medium transition flex items-center gap-1"
+                title="Move unfinished Today tasks to Later"
+              >
+                <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i>
+                <span>Park Unfinished to Later</span>
+              </button>
+              <button
+                onclick="clearCompletedTasks()"
+                class="px-2.5 py-1.5 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-stone-700 transition"
+              >
+                Clear Done
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Columns: WORK vs PERSONAL -->
+        <div class="desktop-grid-override grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- WORK COLUMN -->
+          <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-sage-50 text-sage-700 flex items-center justify-center">
+                  <i data-lucide="briefcase" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h2 class="text-base font-semibold text-stone-800">Work & Office</h2>
+                  <p class="text-xs text-stone-500">Admissions, outreach & desk priorities</p>
+                </div>
+              </div>
+              <span id="work-count" class="text-xs font-medium px-2.5 py-1 rounded-full bg-sage-50 text-sage-700">0 active</span>
+            </div>
+
+            <!-- Today Sub-section -->
+            <div class="mb-5">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5 flex items-center gap-1.5">
+                <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i>
+                <span>TODAY</span>
+              </h3>
+              <div id="work-today-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Later Sub-section -->
+            <div class="pt-4 border-t border-sand-100">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5 flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-stone-400"></i>
+                <span>LATER (PARKING LOT)</span>
+              </h3>
+              <div id="work-later-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- PERSONAL COLUMN + WEEKLY HABIT BUBBLES -->
+          <div id="personal-tasks-card" class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs flex flex-col transition space-y-6">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-terracotta-50 text-terracotta-600 flex items-center justify-center">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <h2 class="text-base font-semibold text-stone-800">Personal & Errands</h2>
+                    <p class="text-xs text-stone-500">Quick reminders captured during the day</p>
+                  </div>
+                </div>
+                <span id="personal-count" class="text-xs font-medium px-2.5 py-1 rounded-full bg-terracotta-50 text-terracotta-600">0 active</span>
+              </div>
+
+              <!-- Privacy Mask Wrapper -->
+              <div id="personal-tasks-content" class="flex-1 flex flex-col space-y-5">
+                <!-- Today Sub-section -->
+                <div>
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5 flex items-center gap-1.5">
+                    <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span>TODAY</span>
+                  </h3>
+                  <div id="personal-today-list" class="space-y-2"></div>
+                </div>
+
+                <!-- Later Sub-section -->
+                <div class="pt-4 border-t border-sand-100">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5 flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-stone-400"></i>
+                    <span>LATER (PARKING LOT)</span>
+                  </h3>
+                  <div id="personal-later-list" class="space-y-2"></div>
+                </div>
+
+                <!-- Weekly Habit Bubbles (No-Streak) -->
+                <div class="pt-4 border-t border-sand-200">
+                  <div class="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 class="text-xs font-semibold uppercase tracking-wider text-sage-700 flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sage-600"></i>
+                        <span>WEEKLY HABIT BUBBLES (NO-STREAK)</span>
+                      </h3>
+                      <p class="text-[11px] text-stone-400 mt-0.5">Tap bubbles whenever you do it—no daily pressure.</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        onclick="resetWeeklyHabits()"
+                        class="px-2 py-1 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-600 text-[11px] font-medium transition"
+                        title="Clear bubbles for a new week"
+                      >
+                        Reset Week
+                      </button>
+                      <button
+                        onclick="openModal('habit-modal')"
+                        class="px-2 py-1 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-[11px] font-medium transition"
+                      >
+                        + Habit
+                      </button>
+                    </div>
+                  </div>
+                  <div id="weekly-habits-list" class="space-y-2.5"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: QUICK SCRATCHPAD                    -->
+      <!-- ========================================== -->
+      <section id="view-scratchpad" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-semibold text-stone-800 flex items-center gap-2">
+              <i data-lucide="pen-line" class="w-4 h-4 text-sage-600"></i>
+              <span>Quick Brain-Dump & Cross-Device Clipboard</span>
+            </h2>
+            <div class="flex flex-wrap items-center gap-1.5" id="note-filter-pills">
+              <button onclick="setNoteTagFilter('All')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-800 text-white">All</button>
+              <button onclick="setNoteTagFilter('Work')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200">Work</button>
+              <button onclick="setNoteTagFilter('Personal')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200">Personal</button>
+              <button onclick="setNoteTagFilter('Link')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200">Link</button>
+              <button onclick="setNoteTagFilter('Idea')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200">Idea</button>
+            </div>
+          </div>
+
+          <form onsubmit="handleAddNote(event)" class="space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                id="note-title-input"
+                placeholder="Title (optional)..."
+                class="flex-1 px-3.5 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
+              />
+              <select
+                id="note-tag-input"
+                class="px-3.5 py-2 text-sm bg-cream border border-sand-200 rounded-xl text-stone-700 focus:outline-none focus:border-sage-500"
+              >
+                <option value="Work">🏢 Work</option>
+                <option value="Personal">🏡 Personal</option>
+                <option value="Link">🔗 Link / Reference</option>
+                <option value="Idea">💡 Idea</option>
+              </select>
+              <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream border border-sand-200 text-xs text-stone-600 cursor-pointer select-none">
+                <input type="checkbox" id="note-pinned-input" class="rounded text-sage-600 focus:ring-sage-500" />
+                <span>Pin to top</span>
+              </label>
+            </div>
+            <textarea
+              id="note-body-input"
+              rows="3"
+              required
+              placeholder="Paste a link, tracking number, draft message, or quick reminder..."
+              class="w-full px-3.5 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500"
+            ></textarea>
+            <div class="flex justify-end">
+              <button
+                type="submit"
+                class="px-5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition flex items-center gap-1.5 shadow-2xs"
+              >
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Save Note</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="scratchpad-notes-wrapper">
+          <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 3: MONEY SNAPSHOT (RM / MYR)           -->
+      <!-- ========================================== -->
+      <section id="view-money" class="hidden space-y-6">
+
+        <!-- Top Action Bar -->
+        <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="current-month-heading" class="text-lg font-semibold text-stone-800">December 2026 Snapshot</h2>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-sage-50 text-sage-700 font-medium">MYR (RM)</span>
+              </div>
+              <p class="text-xs text-stone-500 mt-0.5">Two-level category tracking, subscriptions, payback claims & assets overview.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                onclick="openModal('ai-log-modal')"
+                class="px-4 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-medium flex items-center gap-2 shadow-2xs transition"
+              >
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>+ Log Expense / Snap Receipt</span>
+              </button>
+
+              <button
+                onclick="openModal('archive-modal')"
+                class="px-3.5 py-2.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
+              >
+                <i data-lucide="history" class="w-4 h-4"></i>
+                <span>Past Months</span>
+              </button>
+
+              <button
+                onclick="openModal('reset-month-modal')"
+                class="px-3.5 py-2.5 rounded-xl border border-sand-200 hover:bg-stone-50 text-stone-600 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
+                title="Archive this month and start fresh"
+              >
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                <span>New Month</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Metric Cards (3 Columns) -->
+        <div class="desktop-grid-override grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Card 1: Monthly Soft Spending Target -->
+          <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone-500">Monthly Soft Spending Target</span>
+              <button onclick="openModal('budget-modal')" class="text-xs text-sage-600 hover:underline font-medium">Set Target</button>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="metric-true-spend" class="text-2xl font-bold text-stone-800 money-value">RM 0.00</span>
+              <span id="metric-budget-target" class="text-xs text-stone-400 money-value">/ RM 2,500.00</span>
+            </div>
+            <div class="w-full h-2 bg-sand-100 rounded-full mt-3 overflow-hidden">
+              <div id="budget-progress-bar" class="h-full bg-sage-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p class="text-[11px] text-stone-400 mt-2">Personal spend this month (excludes pending paybacks).</p>
+          </div>
+
+          <!-- Card 2: Pending Payback (Owed to Me) -->
+          <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone-500">Pending Payback (Owed to Me)</span>
+              <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="hand-coins" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="metric-pending-payback" class="text-2xl font-bold text-amber-700 money-value">RM 0.00</span>
+              <span id="metric-pending-count" class="text-xs text-stone-500">0 items</span>
+            </div>
+            <p class="text-[11px] text-stone-400 mt-3">Upfront work claims & split bills waiting for transfer.</p>
+          </div>
+
+          <!-- Card 3: Net Worth / Total Liquid & Assets -->
+          <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-stone-500">Total Liquid & Assets</span>
+              <span class="w-7 h-7 rounded-lg bg-sage-50 text-sage-600 flex items-center justify-center">
+                <i data-lucide="landmark" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="metric-total-assets" class="text-2xl font-bold text-sage-700 money-value">RM 0.00</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500 mt-2.5 pt-2 border-t border-sand-100">
+              <span>Liquid & Cash: <strong id="metric-bank-total" class="text-stone-700 money-value">RM 0.00</strong></span>
+              <span>Invest & FD: <strong id="metric-invest-total" class="text-stone-700 money-value">RM 0.00</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Grid: Categories & Transactions vs Subscriptions, Paybacks & Accounts -->
+        <div class="desktop-grid-override grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left 7 Cols -->
+          <div class="desktop-col-override lg:col-span-7 space-y-6">
+            <!-- 9 Two-Level Expense Categories -->
+            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-semibold text-stone-800">Spending by Category & Sub-Tags</h3>
+                  <p class="text-[11px] text-stone-400">Tap any category to expand sub-tags</p>
+                </div>
+                <button
+                  onclick="openModal('custom-tag-modal')"
+                  class="px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
+                >
+                  + Add Sub-Tag
+                </button>
+              </div>
+              <div id="category-breakdown-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Monthly Entries -->
+            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-stone-800">This Month's Entries</h3>
+                <button
+                  onclick="openModal('ai-log-modal')"
+                  class="text-xs font-medium text-sage-600 hover:text-sage-700 flex items-center gap-1"
+                >
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Add Entry</span>
+                </button>
+              </div>
+              <div id="transactions-list" class="divide-y divide-sand-100"></div>
+            </div>
+          </div>
+
+          <!-- Right 5 Cols -->
+          <div class="desktop-col-override lg:col-span-5 space-y-6">
+            <!-- Subscriptions Card -->
+            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-stone-800 flex items-center gap-1.5">
+                    <i data-lucide="repeat" class="w-4 h-4 text-sage-600"></i>
+                    <span>Subscriptions Baseline</span>
+                  </h3>
+                  <p class="text-xs text-stone-500 mt-0.5">
+                    Fixed monthly equivalent: <strong id="subs-monthly-baseline" class="text-stone-800 money-value">RM 0.00/mo</strong>
+                  </p>
+                </div>
+                <button
+                  onclick="openModal('subscription-modal')"
+                  class="px-2.5 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs font-medium transition shrink-0"
+                >
+                  + Add Subscription
+                </button>
+              </div>
+
+              <div id="subscriptions-list" class="space-y-2 mt-3"></div>
+
+              <button
+                onclick="logAllSubscriptionsToMonth()"
+                class="w-full mt-3.5 py-2.5 px-3 rounded-xl bg-sage-50 hover:bg-sage-100 border border-sage-200 text-sage-700 text-xs font-medium flex items-center justify-center gap-1.5 transition"
+              >
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                <span>Log All Monthly Subs to This Month</span>
+              </button>
+            </div>
+
+            <!-- Reimbursements & Payback Claims -->
+            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-stone-800">Reimbursements & Payback Claims</h3>
+                  <p class="text-xs text-stone-500">Tap "Mark Paid" to credit back your account</p>
+                </div>
+                <button
+                  onclick="openManualPaybackModal()"
+                  class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium transition"
+                >
+                  + Add Claim
+                </button>
+              </div>
+              <div id="pending-payback-list" class="space-y-2.5 mt-3"></div>
+
+              <div id="settled-payback-section" class="mt-4 pt-3 border-t border-sand-100 hidden">
+                <button
+                  onclick="toggleSettledPaybacks()"
+                  class="text-xs text-stone-400 hover:text-stone-600 flex items-center gap-1"
+                >
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-sage-500"></i>
+                  <span id="settled-toggle-label">Show settled items (0)</span>
+                </button>
+                <div id="settled-payback-list" class="hidden space-y-2 mt-2.5"></div>
+              </div>
+            </div>
+
+            <!-- Banks, Savings, Cash & Investments -->
+            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-stone-800">Banks, Savings, Cash & Investments</h3>
+                  <p class="text-xs text-stone-500">Tap any account to update balance</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    onclick="openModal('interest-modal')"
+                    class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium transition"
+                    title="Log bank interest, dividend, or rounding adjustment"
+                  >
+                    + Interest / Dividend / Rounding
+                  </button>
+                  <button
+                    onclick="openAddAssetModal()"
+                    class="px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
+                  >
+                    + Add Account
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-sage-50/60 border border-sage-200/60 mb-3 text-xs">
+                <div>
+                  <span class="text-[10px] uppercase tracking-wider text-stone-400 block">Banks, eWallet & Cash</span>
+                  <span id="card-bank-subtotal" class="font-bold text-stone-800 money-value">RM 0.00</span>
+                </div>
+                <div>
+                  <span class="text-[10px] uppercase tracking-wider text-stone-400 block">FD, ASNB, Gold & Stocks</span>
+                  <span id="card-invest-subtotal" class="font-bold text-sage-700 money-value">RM 0.00</span>
+                </div>
+              </div>
+
+              <div id="assets-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+              <!-- Monthly Interest / Dividends / Rounding Log -->
+              <div class="mt-4 pt-3 border-t border-sand-100">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="font-medium text-stone-600">Interest, Dividends & Rounding (<span id="interest-month-label">Dec</span>)</span>
+                  <span id="metric-interest-total" class="font-semibold text-sage-700 money-value">+RM 0.00</span>
+                </div>
+                <div id="interest-logs-list" class="space-y-1.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Mobile & Phone-View Bottom Navigation Bar -->
+    <nav id="mobile-bottom-nav" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-sand-200 px-3 py-2 flex items-center justify-around shadow-lg">
+      <button
+        onclick="switchTab('tasks')"
+        id="mob-tab-btn-tasks"
+        class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-sage-700 font-semibold transition"
+      >
+        <div class="relative">
+          <i data-lucide="check-square" class="w-5 h-5"></i>
+          <span id="mob-badge-tasks" class="absolute -top-1.5 -right-2.5 text-[10px] px-1 rounded-full bg-sage-600 text-white font-bold">0</span>
+        </div>
+        <span class="text-[11px] mt-0.5">Tasks</span>
+      </button>
+
+      <button
+        onclick="switchTab('scratchpad')"
+        id="mob-tab-btn-scratchpad"
+        class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-stone-500 transition"
+      >
+        <i data-lucide="sticky-note" class="w-5 h-5"></i>
+        <span class="text-[11px] mt-0.5">Notes</span>
+      </button>
+
+      <button
+        onclick="switchTab('money')"
+        id="mob-tab-btn-money"
+        class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-stone-500 transition"
+      >
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+        <span class="text-[11px] mt-0.5">Money</span>
+      </button>
+    </nav>
+
+  </div><!-- End App Shell -->
+
+  <!-- ========================================== -->
+  <!-- MODALS                                     -->
+  <!-- ========================================== -->
+
+  <!-- 1. Log Expense / Snap Receipt Modal -->
+  <div id="ai-log-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-lg w-full p-6 shadow-xl my-8">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-sage-50 text-sage-600 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-semibold text-stone-800">Log Expense or Snap Receipt</h3>
+            <p class="text-xs text-stone-500">Quick-parse receipt text or enter manually with account deduction</p>
+          </div>
+        </div>
+        <button onclick="closeModal('ai-log-modal')" class="text-stone-400 hover:text-stone-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Step 1: Quick Text / Receipt Input -->
+      <div id="ai-input-step" class="space-y-4 mt-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1.5">1. Optional Receipt Photo Preview</label>
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-sand-300 hover:border-sage-500 rounded-xl p-3.5 cursor-pointer bg-cream/60 transition">
+            <input type="file" id="receipt-file-input" accept="image/*" class="hidden" onchange="handleReceiptImageSelect(event)" />
+            <div id="receipt-upload-placeholder" class="text-center">
+              <i data-lucide="camera" class="w-5 h-5 text-sage-600 mx-auto mb-1"></i>
+              <p class="text-xs font-medium text-stone-700">Tap to attach receipt photo while typing details below</p>
+            </div>
+            <div id="receipt-preview-container" class="hidden w-full flex items-center justify-between gap-3">
+              <img id="receipt-preview-img" src="" alt="Receipt preview" class="h-14 w-14 object-cover rounded-lg border border-sand-200" />
+              <div class="flex-1 text-left">
+                <p id="receipt-file-name" class="text-xs font-medium text-stone-700 truncate">receipt.jpg</p>
+                <p class="text-[11px] text-sage-600">Attached for reference</p>
+              </div>
+              <button type="button" onclick="clearReceiptImage(event)" class="text-xs text-red-500 hover:underline px-2 py-1">Remove</button>
+            </div>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1.5">2. Quick Paste / Type Items (Auto-splits comma-separated lines)</label>
+          <textarea
+            id="ai-quick-text"
+            rows="3"
+            placeholder="Examples:&#10;• Tealive RM 14.50, Giant groceries RM 42.00&#10;• Team lunch RM 96 office claim&#10;• Petronas petrol RM 60"
+            class="w-full px-3.5 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button
+            type="button"
+            onclick="showManualEntryRow()"
+            class="text-xs text-sage-700 font-medium hover:underline"
+          >
+            Enter manually →
+          </button>
+          <button
+            type="button"
+            onclick="parseQuickTextLines()"
+            class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition flex items-center gap-2 shadow-2xs"
+          >
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span>Parse & Review</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Review & Confirm Rows -->
+      <div id="ai-preview-step" class="hidden space-y-4 mt-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-sage-700 bg-sage-50 px-2.5 py-1 rounded-lg">Review & Confirm Entries</span>
+          <button type="button" onclick="resetAiModal()" class="text-xs text-stone-500 hover:text-stone-700">← Back</button>
+        </div>
+
+        <div id="parsed-items-container" class="space-y-3 max-h-80 overflow-y-auto pr-1"></div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-sand-100">
+          <button
+            type="button"
+            onclick="addBlankParsedItem()"
+            class="text-xs font-medium text-sage-600 hover:text-sage-700 flex items-center gap-1"
+          >
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add another row</span>
+          </button>
+          <button
+            type="button"
+            onclick="saveConfirmedTransactions()"
+            class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition shadow-2xs"
+          >
+            Save to Money Snapshot
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Add Custom Sub-Tag Modal -->
+  <div id="custom-tag-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Add Custom Sub-Tag</h3>
+        <button onclick="closeModal('custom-tag-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddCustomSubTag(event)" class="space-y-3.5 mt-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Parent Category</label>
+          <select id="custom-tag-category-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">New Sub-Tag Name</label>
+          <input type="text" id="custom-tag-name-input" required placeholder="e.g., Korea Trip, Vet Visit, Gifts" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('custom-tag-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Add Sub-Tag</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Add Subscription Modal -->
+  <div id="subscription-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Add Subscription</h3>
+        <button onclick="closeModal('subscription-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddSubscription(event)" class="space-y-3.5 mt-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Service Name</label>
+          <input type="text" id="sub-name-input" required placeholder="e.g., iCloud+, Phone Plan, Spotify" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
+            <input type="number" step="0.01" id="sub-amount-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Billing Cycle</label>
+            <select id="sub-cycle-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+              <option value="Monthly">Monthly</option>
+              <option value="Yearly">Yearly</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Note (Optional)</label>
+          <input type="text" id="sub-note-input" placeholder="e.g., Auto-deduct 15th" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('subscription-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Subscription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Add Weekly Habit Modal -->
+  <div id="habit-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Add Gentle Weekly Habit</h3>
+        <button onclick="closeModal('habit-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddHabit(event)" class="space-y-3.5 mt-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Habit Name</label>
+          <input type="text" id="habit-name-input" required placeholder="e.g., Reading (3 pages), Brisk Walk" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Soft Weekly Goal (Times per Week)</label>
+          <select id="habit-target-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+            <option value="2">2x / week</option>
+            <option value="3" selected>3x / week</option>
+            <option value="4">4x / week</option>
+            <option value="5">5x / week</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('habit-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Add Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Edit / Add Account Modal -->
+  <div id="asset-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 id="asset-modal-title" class="text-base font-semibold text-stone-800">Update Balance</h3>
+        <button onclick="closeModal('asset-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveAssetForm(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="asset-edit-id" />
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Account / Asset Name</label>
+          <input type="text" id="asset-name-input" required placeholder="e.g., Maybank, AmBank, TNG, ASNB, Gold" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Type</label>
+          <select id="asset-type-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+            <option value="Bank / eWallet">Bank / eWallet</option>
+            <option value="Cash">Cash (Wallet / Home)</option>
+            <option value="Fixed Deposit">Fixed Deposit (FD)</option>
+            <option value="Investment / ASNB">Investment / ASNB</option>
+            <option value="Gold / Stocks">Gold / Stocks</option>
+            <option value="Multi-Currency">Multi-Currency</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Current Balance (RM)</label>
+          <input type="number" step="0.01" id="asset-balance-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="delete-asset-btn" onclick="deleteCurrentAsset()" class="text-xs text-red-500 hover:underline">Remove Account</button>
+          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl">Save Balance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Interest / Dividend / Rounding Modal -->
+  <div id="interest-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Interest / Dividend / Rounding</h3>
+        <button onclick="closeModal('interest-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddInterestLog(event)" class="space-y-3.5 mt-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Credit / Adjust Account (Optional)</label>
+          <select id="interest-account-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Source / Note</label>
+          <input type="text" id="interest-source-input" required placeholder="e.g., Maybank Interest, ASNB Dividend, Rounding" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Type</label>
+            <select id="interest-type-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+              <option value="Bank Interest">Bank Interest</option>
+              <option value="FD / Dividend">FD / Dividend</option>
+              <option value="Rounding">Rounding (+/-)</option>
+              <option value="Cashback">Cashback / Bonus</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
+            <input type="number" step="0.01" id="interest-amount-input" required placeholder="e.g., 15.20 or -0.05" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('interest-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Settle Payback Modal (Settlement Method credits back selected account) -->
+  <div id="settle-payback-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Mark Payback as Paid</h3>
+        <button onclick="closeModal('settle-payback-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="confirmSettlePayback(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="settle-payback-id" />
+        <p id="settle-payback-summary" class="text-xs text-stone-700 bg-amber-50/70 p-3 rounded-xl border border-amber-200/70 font-medium"></p>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Settlement Method</label>
+          <select id="settle-method-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="TNG eWallet">TNG eWallet</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Credit Back Into Account</label>
+          <select id="settle-account-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('settle-payback-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Confirm Paid</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. Set Monthly Target Modal -->
+  <div id="budget-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Monthly Soft Spending Target</h3>
+        <button onclick="closeModal('budget-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveMonthlyTarget(event)" class="space-y-4 mt-4">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Target Personal Spend (RM)</label>
+          <input type="number" step="10" id="budget-target-input" required class="w-full px-3.5 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('budget-modal')" class="px-4 py-2 text-xs text-stone-600">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-sage-600 text-white text-xs font-medium rounded-xl">Update Target</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 9. Reset & Archive Month Modal -->
+  <div id="reset-month-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Save & Start New Month</h3>
+        <button onclick="closeModal('reset-month-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-stone-600 mt-3 leading-relaxed">
+        This saves a permanent snapshot of <strong id="reset-current-label">December 2026</strong> into your <strong>Past Months</strong> archive and clears active monthly expenses for the new month. Subscriptions, pending paybacks, and account balances stay intact.
+      </p>
+      <div class="mt-4">
+        <label class="block text-xs font-medium text-stone-600 mb-1">Next Month Label</label>
+        <input type="text" id="next-month-label-input" placeholder="e.g., January 2027" class="w-full px-3.5 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeModal('reset-month-modal')" class="px-4 py-2 text-xs text-stone-600">Cancel</button>
+        <button onclick="archiveAndResetMonth()" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Archive & Start Month</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. Past Months History Modal -->
+  <div id="archive-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-lg w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Past Months Summary Archive</h3>
+        <button onclick="closeModal('archive-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="archive-history-list" class="space-y-3 mt-4 max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 11. Data Backup & Export Modal -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-sage-600"></i>
+          <h3 class="text-base font-semibold text-stone-800">Data Backup & Restore</h3>
+        </div>
+        <button onclick="closeModal('backup-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-stone-600 mt-3 leading-relaxed">
+        Download a complete JSON backup or export your finances as a spreadsheet (CSV) anytime.
+      </p>
+
+      <div class="space-y-2.5 mt-4">
+        <button
+          onclick="exportFinancialCSV()"
+          class="w-full flex items-center justify-between p-3.5 rounded-xl border border-sand-200 hover:bg-sage-50/60 transition text-left"
+        >
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-sage-50 text-sage-700 flex items-center justify-center">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-stone-800">Export CSV (.CSV)</p>
+              <p class="text-[11px] text-stone-500">Opens in Excel, Apple Numbers & Google Sheets</p>
+            </div>
+          </div>
+          <i data-lucide="download" class="w-4 h-4 text-stone-400"></i>
+        </button>
+
+        <button
+          onclick="exportFullJSON()"
+          class="w-full flex items-center justify-between p-3.5 rounded-xl border border-sand-200 hover:bg-sage-50/60 transition text-left"
+        >
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-terracotta-50 text-terracotta-600 flex items-center justify-center">
+              <i data-lucide="file-json" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-stone-800">Download Complete Backup (.JSON)</p>
+              <p class="text-[11px] text-stone-500">Includes Tasks, Habits, Scratchpad, Money & Archives</p>
+            </div>
+          </div>
+          <i data-lucide="download" class="w-4 h-4 text-stone-400"></i>
+        </button>
+
+        <label class="w-full flex items-center justify-between p-3.5 rounded-xl border border-dashed border-sand-300 hover:bg-stone-50 transition cursor-pointer">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-stone-100 text-stone-600 flex items-center justify-center">
+              <i data-lucide="upload" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-stone-800">Restore from Backup (.JSON)</p>
+              <p class="text-[11px] text-stone-500">Import previously saved JSON backup</p>
+            </div>
+          </div>
+          <input type="file" accept=".json" class="hidden" onchange="importFullJSON(event)" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12. Cloud Sync (Firebase Realtime Sync) Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-6 shadow-xl my-8">
+      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-sage-600"></i>
+          <h3 class="text-base font-semibold text-stone-800">Cross-Device Cloud Sync</h3>
+        </div>
+        <button onclick="closeModal('auth-modal')" class="text-stone-400 hover:text-stone-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5 mt-4 text-xs text-stone-600 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-sage-50/70 border border-sage-200/70">
+          <p class="font-semibold text-sage-800 mb-1" id="auth-modal-status-title">Session Mode (Local Storage)</p>
+          <p id="auth-modal-status-desc" class="text-stone-600">Paste your personal Firebase config below to sync live across Windows PC, MacBook, iPad, and iPhone.</p>
+          <p id="auth-uid-display" class="mt-1.5 font-mono text-[11px] text-stone-500 break-all"></p>
+        </div>
+
+        <!-- Custom Personal Firebase Config Box -->
+        <div class="p-3.5 rounded-xl bg-white border border-sand-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="font-semibold text-stone-800 flex items-center gap-1.5">
+              <i data-lucide="database" class="w-3.5 h-3.5 text-sage-600"></i>
+              <span>Personal Firebase Database</span>
+            </p>
+            <span id="custom-fb-badge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Not Connected</span>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-medium text-stone-600 mb-1">Shared Sync Room Key (Same on all 4 devices)</label>
+            <input
+              type="text"
+              id="sync-room-key-input"
+              value="jh_life_bridge"
+              placeholder="e.g., jh_life_bridge"
+              class="w-full px-3 py-1.5 text-xs font-mono bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-medium text-stone-600 mb-1">Paste <code class="bg-sand-100 px-1 rounded">firebaseConfig = { ... }</code></label>
+            <textarea
+              id="custom-firebase-input"
+              rows="4"
+              placeholder='const firebaseConfig = {&#10;  apiKey: "AIzaSy...",&#10;  authDomain: "your-app.firebaseapp.com",&#10;  projectId: "your-app",&#10;  ...&#10;};'
+              class="w-full p-2.5 text-[11px] font-mono bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
+            ></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              id="disconnect-fb-btn"
+              onclick="disconnectCustomFirebase()"
+              class="hidden px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-medium transition"
+            >
+              Disconnect
+            </button>
+            <button
+              type="button"
+              onclick="saveCustomFirebaseConfig()"
+              class="ml-auto px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium transition shadow-2xs"
+            >
+              Connect & Sync Now
+            </button>
+          </div>
+        </div>
+
+        <!-- PIN Security Settings -->
+        <div class="p-3.5 rounded-xl bg-cream border border-sand-200 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-semibold text-stone-800 flex items-center gap-1.5">
+              <i data-lucide="key-round" class="w-3.5 h-3.5 text-sage-600"></i>
+              <span>4-Digit App PIN Lock</span>
+            </p>
+            <p id="pin-settings-desc" class="text-[11px] text-stone-500 mt-0.5">Supports keyboard typing or touch keypad.</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openPinSetup()" class="px-2.5 py-1.5 rounded-lg bg-white border border-sand-200 hover:bg-sand-100 text-[11px] font-medium text-stone-700">
+              Set / Change
+            </button>
+            <button type="button" id="remove-pin-btn" onclick="removeAppPin()" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] text-red-500 hover:bg-red-50">
+              Remove
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- APPLICATION LOGIC & FIREBASE SYNC          -->
+  <!-- ========================================== -->
+  <script type="module">
+    import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+// ... existing code ... -->
+    // ==========================================
+    // SELF-CONTAINED PWA ENGINE (PNG ICON, MANIFEST, SERVICE WORKER & INSTALL PROMPT)
+    // ==========================================
+    let deferredInstallPrompt = null;
+
+    function setupSelfContainedPWA() {
+      try {
+        // 1. Render crisp 512x512 PNG App Icon via offscreen HTML5 Canvas (#2D4A3E rounded square + white compass emblem)
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // Rounded background (#2D4A3E)
+        const r = 112;
+        ctx.fillStyle = '#2D4A3E';
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(512 - r, 0);
+        ctx.quadraticCurveTo(512, 0, 512, r);
+        ctx.lineTo(512, 512 - r);
+        ctx.quadraticCurveTo(512, 512, 512 - r, 512);
+        ctx.lineTo(r, 512);
+        ctx.quadraticCurveTo(0, 512, 0, 512 - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Outer compass ring
+        ctx.strokeStyle = '#FAF8F5';
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.arc(256, 256, 138, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Compass needle / bridge diamond
+        ctx.fillStyle = '#FAF8F5';
+        ctx.beginPath();
+        ctx.moveTo(256, 152);
+        ctx.lineTo(302, 256);
+        ctx.lineTo(256, 360);
+        ctx.lineTo(210, 256);
+        ctx.closePath();
+        ctx.fill();
+
+        // Center pivot dot
+        ctx.fillStyle = '#2D4A3E';
+        ctx.beginPath();
+        ctx.arc(256, 256, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pngDataUrl = canvas.toDataURL('image/png');
+
+        // Inject Apple Touch Icon for iPhone & iPad Home Screen
+        const appleIconLink = document.getElementById('pwa-apple-icon');
+        if (appleIconLink) appleIconLink.href = pngDataUrl;
+
+        // 2. Inject Dynamic Standalone Web App Manifest
+        const manifestObj = {
+          name: 'Desk & Life Bridge',
+          short_name: 'Life Bridge',
+          description: 'Calm cross-device daily tasks, scratchpad, and RM money snapshot.',
+          start_url: window.location.href.split('#')[0],
+          scope: './',
+          display: 'standalone',
+          orientation: 'any',
+          theme_color: '#2D4A3E',
+          background_color: '#FAF8F5',
+          icons: [
+            { src: pngDataUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: pngDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (manifestLink) manifestLink.href = manifestUrl;
+
+        // 3. Register Inline Service Worker (when served over HTTPS) for offline/travel caching
+        if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+          const swCode = `
+            const CACHE_NAME = 'life-bridge-shell-v1';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+              );
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                fetch(event.request)
+                  .then((response) => {
+                    if (response && response.status === 200) {
+                      const clone = response.clone();
+                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+                    }
+                    return response;
+                  })
+                  .catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('PWA setup notice:', err);
+      }
+    }
+
+    // Listen for Desktop/Android PWA Install Prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('pwa-install-btn');
+      if (installBtn) {
+        installBtn.classList.remove('hidden');
+        installBtn.classList.add('flex');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('pwa-install-btn');
+      if (installBtn) {
+        installBtn.classList.add('hidden');
+        installBtn.classList.remove('flex');
+      }
+      showToast('Desk & Life Bridge installed as an app!', 'success');
+    });
+
+    window.triggerPwaInstall = async function () {
+      if (!deferredInstallPrompt) {
+        showToast('Use your browser menu → "Add to Home Screen" or "Install App".', 'info');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        const installBtn = document.getElementById('pwa-install-btn');
+        if (installBtn) {
+          installBtn.classList.add('hidden');
+          installBtn.classList.remove('flex');
+        }
+      }
+    };
+
+    window.onload = function () {
+      setupSelfContainedPWA();
+      if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+      }
+      if (typeof updatePinHeaderUI === 'function') {
+        updatePinHeaderUI();
+      }
+      if (typeof PIN_STORAGE_KEY !== 'undefined' && localStorage.getItem(PIN_STORAGE_KEY) && typeof lockAppNow === 'function') {
+        lockAppNow();
+      }
+      if (typeof initCloudSync === 'function') {
+        initCloudSync();
+      }
+    };
+  </script>
+</body>
+</html>
