@@ -747,9 +747,19 @@
 
             <!-- Banks, Savings, Cash & Investments -->
             <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs space-y-4">
-              <div>
-                <h3 class="text-sm font-semibold text-stone-800">Banks, Savings, Cash & Investments</h3>
-                <p class="text-[11px] text-stone-400">Tap any account to update balance</p>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold text-stone-800">Banks, Savings, Cash & Investments</h3>
+                  <p class="text-[11px] text-stone-400">Tap any account to update balance</p>
+                </div>
+                <button
+                  type="button"
+                  onclick="toggleAssetsBlur()"
+                  class="w-7 h-7 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-600 flex items-center justify-center transition shrink-0"
+                  title="Blur or show all bank & asset balances"
+                >
+                  <i id="banks-blur-icon" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
@@ -780,22 +790,22 @@
               <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-sage-50/50 border border-sage-100 text-[11px]">
                 <div>
                   <p class="uppercase tracking-wider text-stone-400 text-[10px]">Banks, eWallet & Cash</p>
-                  <p id="card-bank-subtotal" class="text-sm font-bold text-stone-800 money-value">RM 0.00</p>
+                  <p id="card-bank-subtotal" class="text-sm font-bold text-stone-800 money-value assets-blur-target">RM 0.00</p>
                 </div>
                 <div>
                   <p class="uppercase tracking-wider text-stone-400 text-[10px]">FD, ASNB, Gold & Stocks</p>
-                  <p id="card-invest-subtotal" class="text-sm font-bold text-stone-800 money-value">RM 0.00</p>
+                  <p id="card-invest-subtotal" class="text-sm font-bold text-stone-800 money-value assets-blur-target">RM 0.00</p>
                 </div>
               </div>
 
-              <div id="assets-grid" class="grid grid-cols-2 gap-2.5"></div>
+              <div id="assets-grid" class="grid grid-cols-2 gap-2.5 assets-blur-target"></div>
 
               <div class="pt-3 border-t border-sand-100 space-y-2">
                 <div class="flex items-center justify-between text-xs">
                   <span class="text-stone-500">Interest, Dividends & Rounding</span>
-                  <span id="metric-interest-total" class="font-semibold text-stone-800 money-value">+RM 0.00</span>
+                  <span id="metric-interest-total" class="font-semibold text-stone-800 money-value assets-blur-target">+RM 0.00</span>
                 </div>
-                <div id="interest-logs-list" class="space-y-1"></div>
+                <div id="interest-logs-list" class="space-y-1 assets-blur-target"></div>
               </div>
             </div>
           </div>
@@ -1955,10 +1965,14 @@
 
     window.toggleAssetsBlur = function () {
       assetsBlurOn = !assetsBlurOn;
-      const box = document.getElementById('total-assets-values');
-      if (box) box.classList.toggle('privacy-blur', assetsBlurOn);
+      document.querySelectorAll('#total-assets-values, .assets-blur-target').forEach((el) => {
+        el.classList.toggle('privacy-blur', assetsBlurOn);
+      });
+      const iconName = assetsBlurOn ? 'eye-off' : 'eye';
       const icon = document.getElementById('assets-blur-icon');
-      if (icon) icon.setAttribute('data-lucide', assetsBlurOn ? 'eye-off' : 'eye');
+      if (icon) icon.setAttribute('data-lucide', iconName);
+      const banksIcon = document.getElementById('banks-blur-icon');
+      if (banksIcon) banksIcon.setAttribute('data-lucide', iconName);
       if (typeof lucide !== 'undefined') lucide.createIcons();
     };
 
