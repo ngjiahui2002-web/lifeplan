@@ -3164,6 +3164,338 @@
     });
 
     // ==========================================
+    // FIREBASE CLOUD SYNC ENGINE
+    // ==========================================
+    function updateSyncStatusUI(connected, label = '') {
+      const statusEl = document.getElementById('sync-status-text');
+      const badge = document.getElementById('custom-fb-badge');
+      const title = document.getElementById('auth-modal-status-title');
+      const desc = document.getElementById('auth-modal-status-desc');
+      const disBtn = document.getElementById('disconnect-fb-btn');
+      const authLabel = document.getElementById('auth-btn-label');
+
+      if (connected) {
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span><span>${label || 'Synced Live'}</span>`;
+        }
+        if (badge) {
+          badge.textContent = 'Connected';
+          badge.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+        }
+        if (title) title.textContent = 'Synced Live (Firebase Cloud)';
+        if (desc) desc.textContent = 'Changes sync automatically across all devices using the same Room Key.';
+        if (disBtn) disBtn.classList.remove('hidden');
+        if (authLabel) authLabel.textContent = 'Synced';
+      } else {
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span><span>${label || 'Session Mode'}</span>`;
+        }
+        if (badge) {
+          badge.textContent = 'Not Connected';
+          badge.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+        }
+        if (title) title.textContent = 'Session Mode (Local Storage)';
+        if (desc) desc.textContent = 'Paste your personal Firebase config below to sync live across Windows PC, MacBook, iPad, and iPhone.';
+        if (disBtn) disBtn.classList.add('hidden');
+        if (authLabel) authLabel.textContent = 'Cloud Sync';
+      }
+    }
+
+    function parseFirebaseConfigInput(raw) {
+      if (!raw || typeof raw !== 'string') return null;
+      // Extract only the { ... } object assigned to firebaseConfig if import lines were included
+      let target = raw;
+      const cfgMatch = raw.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/);
+      if (cfgMatch) {
+        target = cfgMatch[1];
+      } else {
+        const first = raw.indexOf('{');
+        const last = raw.lastIndexOf('}');
+        if (first !== -1 && last > first) target = raw.slice(first, last + 1);
+      }
+      try {
+        return JSON.parse(target);
+      } catch (_) {
+        try {
+          // Convert JS object literal keys/quotes safely
+          const normalized = target
+            .replace(/\/\/.*$/gm, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"')
+            .replace(/,\s*([}\]])/g, '$1');
+          return JSON.parse(normalized);
+        } catch (err) {
+          return null;
+        }
+      }
+    }
+
+    function populateAuthModal() {
+      const savedRoom = localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge';
+      const roomInp = document.getElementById('sync-room-key-input');
+      if (roomInp) roomInp.value = savedRoom;
+
+      const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
+      const cfgInp = document.getElementById('custom-firebase-input');
+      if (cfgInp && savedCfg && !cfgInp.value) {
+        cfgInp.value = savedCfg;
+      }
+
+      const uidEl = document.getElementById('auth-uid-display');
+      if (uidEl) {
+        uidEl.textContent = fbUser ? `Room: ${savedRoom} · UID: ${fbUser.uid}` : '';
+      }
+
+      const hasPin = !!localStorage.getItem(PIN_STORAGE_KEY);
+      const rmPinBtn = document.getElementById('remove-pin-btn');
+      if (rmPinBtn) rmPinBtn.classList.toggle('hidden', !hasPin);
+
+      updateSyncStatusUI(!!(fbDb && fbUser));
+    }
+
+    async function pushStateToCloud() {
+      if (!fbDb || !fbUser) return;
+      const room = (localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge').trim();
+      try {
+        await setDoc(doc(fbDb, 'life_bridge_rooms', room), {
+          state: appState,
+          updatedAt: appState.updatedAt || Date.now(),
+          updatedBy: fbUser.uid
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Cloud push error:', err);
+      }
+    }
+
+    async function connectToFirebase(cfgObj, roomKey) {
+      try {
+        if (fbUnsub) {
+          fbUnsub();
+          fbUnsub = null;
+        }
+        const existing = getApps().find((a) => a.name === 'lifeBridgeCustom');
+        if (existing) {
+          await deleteApp(existing).catch(() => {});
+        }
+        fbApp = initializeApp(cfgObj, 'lifeBridgeCustom');
+        fbAuth = getAuth(fbApp);
+        fbDb = getFirestore(fbApp);
+
+        updateSyncStatusUI(false, 'Connecting...');
+
+        const cred = await signInAnonymously(fbAuth);
+        fbUser = cred.user;
+
+        const roomRef = doc(fbDb, 'life_bridge_rooms', roomKey);
+        const snap = await getDoc(roomRef);
+        if (snap.exists() && snap.data()?.state) {
+          const remoteState = snap.data().state;
+          const remoteTs = Number(remoteState.updatedAt || snap.data().updatedAt || 0);
+          const localTs = Number(appState.updatedAt || 0);
+          if (remoteTs >= localTs) {
+            isApplyingRemote = true;
+            appState = { ...getDefaultState(), ...remoteState };
+            localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(appState));
+            renderAll();
+            isApplyingRemote = false;
+          } else {
+            await pushStateToCloud();
+          }
+        } else {
+          await pushStateToCloud();
+        }
+
+        fbUnsub = onSnapshot(roomRef, (docSnap) => {
+          if (!docSnap.exists() || !docSnap.data()?.state) return;
+          const remoteState = docSnap.data().state;
+          const remoteTs = Number(remoteState.updatedAt || docSnap.data().updatedAt || 0);
+          const localTs = Number(appState.updatedAt || 0);
+          if (remoteTs > localTs) {
+            isApplyingRemote = true;
+            appState = { ...getDefaultState(), ...remoteState };
+            localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(appState));
+            renderAll();
+            isApplyingRemote = false;
+          }
+        });
+
+        updateSyncStatusUI(true, 'Synced Live');
+        const uidEl = document.getElementById('auth-uid-display');
+        if (uidEl) uidEl.textContent = `Room: ${roomKey} · UID: ${fbUser.uid}`;
+      } catch (err) {
+        console.error('Firebase connection failed:', err);
+        updateSyncStatusUI(false, 'Sync Error');
+        showToast('Could not connect to Firebase. Check config & rules.', 'error');
+      }
+    }
+
+    function initCloudSync() {
+      const savedCfgStr = localStorage.getItem(FB_CONFIG_KEY);
+      const savedRoom = (localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge').trim();
+      if (!savedCfgStr) {
+        updateSyncStatusUI(false, 'Session Mode');
+        return;
+      }
+      const cfgObj = parseFirebaseConfigInput(savedCfgStr);
+      if (cfgObj && cfgObj.apiKey && cfgObj.projectId) {
+        connectToFirebase(cfgObj, savedRoom);
+      } else {
+        updateSyncStatusUI(false, 'Session Mode');
+      }
+    }
+
+    window.saveCustomFirebaseConfig = async function () {
+      const raw = document.getElementById('custom-firebase-input')?.value.trim() || '';
+      const room = (document.getElementById('sync-room-key-input')?.value || 'jh_life_bridge').trim();
+      const cfgObj = parseFirebaseConfigInput(raw);
+      if (!cfgObj || !cfgObj.apiKey || !cfgObj.projectId) {
+        showToast('Invalid firebaseConfig. Copy the full { ... } block from Firebase.', 'error');
+        return;
+      }
+      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfgObj));
+      localStorage.setItem(FB_ROOM_KEY, room);
+      await connectToFirebase(cfgObj, room);
+      showToast('Connected & Synced Live!', 'success');
+    };
+
+    window.disconnectCustomFirebase = async function () {
+      if (fbUnsub) {
+        fbUnsub();
+        fbUnsub = null;
+      }
+      fbDb = null;
+      fbUser = null;
+      localStorage.removeItem(FB_CONFIG_KEY);
+      updateSyncStatusUI(false, 'Session Mode');
+      showToast('Disconnected from Cloud Sync.', 'info');
+    };
+
+    // ==========================================
+    // 4-DIGIT PIN LOCK ENGINE
+    // ==========================================
+    function updatePinHeaderUI() {
+      const hasPin = !!localStorage.getItem(PIN_STORAGE_KEY);
+      const lbl = document.getElementById('pin-header-label');
+      if (lbl) lbl.textContent = hasPin ? 'Lock' : 'Set PIN';
+      const rmBtn = document.getElementById('remove-pin-btn');
+      if (rmBtn) rmBtn.classList.toggle('hidden', !hasPin);
+    }
+
+    function renderPinDots() {
+      const dots = document.querySelectorAll('#pin-dots span');
+      dots.forEach((dot, idx) => {
+        dot.className = idx < pinBuffer.length
+          ? 'w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-sage-600 transition-all'
+          : 'w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all';
+      });
+    }
+
+    window.lockAppNow = function () {
+      pinMode = 'unlock';
+      pinBuffer = '';
+      renderPinDots();
+      document.getElementById('pin-overlay-title').textContent = 'Desk & Life Bridge';
+      document.getElementById('pin-overlay-subtitle').textContent = 'Enter your 4-digit PIN to unlock';
+      document.getElementById('pin-error-msg').textContent = '';
+      document.getElementById('pin-cancel-btn').classList.add('invisible');
+      document.getElementById('pin-lock-overlay').classList.remove('hidden');
+    };
+
+    window.openPinSetup = function () {
+      closeModal('auth-modal');
+      pinMode = 'setup1';
+      pinBuffer = '';
+      pinTempSetup = '';
+      renderPinDots();
+      document.getElementById('pin-overlay-title').textContent = 'Set 4-Digit PIN';
+      document.getElementById('pin-overlay-subtitle').textContent = 'Choose a new 4-digit PIN';
+      document.getElementById('pin-error-msg').textContent = '';
+      document.getElementById('pin-cancel-btn').classList.remove('invisible');
+      document.getElementById('pin-lock-overlay').classList.remove('hidden');
+    };
+
+    window.handlePinHeaderClick = function () {
+      if (localStorage.getItem(PIN_STORAGE_KEY)) {
+        window.lockAppNow();
+      } else {
+        window.openPinSetup();
+      }
+    };
+
+    window.cancelPinSetup = function () {
+      if (pinMode === 'unlock') return;
+      document.getElementById('pin-lock-overlay').classList.add('hidden');
+      pinBuffer = '';
+      renderPinDots();
+    };
+
+    window.removeAppPin = function () {
+      localStorage.removeItem(PIN_STORAGE_KEY);
+      updatePinHeaderUI();
+      showToast('PIN lock removed.', 'info');
+    };
+
+    window.pressPinDigit = function (d) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += String(d);
+      document.getElementById('pin-error-msg').textContent = '';
+      renderPinDots();
+      if (pinBuffer.length === 4) {
+        setTimeout(() => {
+          if (pinMode === 'unlock') {
+            const saved = localStorage.getItem(PIN_STORAGE_KEY);
+            if (pinBuffer === saved) {
+              document.getElementById('pin-lock-overlay').classList.add('hidden');
+              pinBuffer = '';
+            } else {
+              document.getElementById('pin-error-msg').textContent = 'Incorrect PIN. Try again.';
+              pinBuffer = '';
+            }
+            renderPinDots();
+          } else if (pinMode === 'setup1') {
+            pinTempSetup = pinBuffer;
+            pinBuffer = '';
+            pinMode = 'setup2';
+            document.getElementById('pin-overlay-subtitle').textContent = 'Re-enter your 4-digit PIN to confirm';
+            renderPinDots();
+          } else if (pinMode === 'setup2') {
+            if (pinBuffer === pinTempSetup) {
+              localStorage.setItem(PIN_STORAGE_KEY, pinBuffer);
+              document.getElementById('pin-lock-overlay').classList.add('hidden');
+              updatePinHeaderUI();
+              showToast('4-digit PIN saved!', 'success');
+            } else {
+              document.getElementById('pin-error-msg').textContent = 'PINs do not match. Try again.';
+              pinMode = 'setup1';
+              pinTempSetup = '';
+              document.getElementById('pin-overlay-subtitle').textContent = 'Choose a new 4-digit PIN';
+            }
+            pinBuffer = '';
+            renderPinDots();
+          }
+        }, 120);
+      }
+    };
+
+    window.backspacePinDigit = function () {
+      pinBuffer = pinBuffer.slice(0, -1);
+      renderPinDots();
+    };
+
+    document.addEventListener('keydown', (e) => {
+      const overlay = document.getElementById('pin-lock-overlay');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      if (e.key >= '0' && e.key <= '9') {
+        window.pressPinDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        window.backspacePinDigit();
+      } else if (e.key === 'Escape' && pinMode !== 'unlock') {
+        window.cancelPinSetup();
+      }
+    });
+
+    // ==========================================
     // SELF-CONTAINED PWA ENGINE (PNG ICON, MANIFEST, SERVICE WORKER & INSTALL PROMPT)
     // ==========================================
     let deferredInstallPrompt = null;
