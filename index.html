@@ -641,170 +641,161 @@
           <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-medium text-stone-500">Total Liquid & Assets</span>
-              <span class="w-7 h-7 rounded-lg bg-sage-50 text-sage-600 flex items-center justify-center">
-                <i data-lucide="landmark" class="w-4 h-4"></i>
-              </span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  id="assets-blur-btn"
+                  onclick="toggleAssetsBlur()"
+                  class="w-7 h-7 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-600 flex items-center justify-center transition"
+                  title="Blur or show Total Liquid & Assets"
+                >
+                  <i id="assets-blur-icon" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+                <span class="w-7 h-7 rounded-lg bg-sage-50 text-sage-600 flex items-center justify-center">
+                  <i data-lucide="landmark" class="w-4 h-4"></i>
+                </span>
+              </div>
             </div>
-            <div class="flex items-baseline gap-2">
-              <span id="metric-total-assets" class="text-2xl font-bold text-sage-700 money-value">RM 0.00</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500 mt-2.5 pt-2 border-t border-sand-100">
-              <span>Liquid & Cash: <strong id="metric-bank-total" class="text-stone-700 money-value">RM 0.00</strong></span>
-              <span>Invest & FD: <strong id="metric-invest-total" class="text-stone-700 money-value">RM 0.00</strong></span>
+            <div id="total-assets-values">
+              <div class="flex items-baseline gap-2">
+                <span id="metric-total-assets" class="text-2xl font-bold text-sage-700 money-value">RM 0.00</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500 mt-2.5 pt-2 border-t border-sand-100">
+                <span>Liquid & Cash: <strong id="metric-bank-total" class="text-stone-700 money-value">RM 0.00</strong></span>
+                <span>Invest & FD: <strong id="metric-invest-total" class="text-stone-700 money-value">RM 0.00</strong></span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Middle Grid: Categories & Transactions vs Subscriptions, Paybacks & Accounts -->
+        <!-- Two-Column Money Snapshot Body -->
         <div class="desktop-grid-override grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <!-- Left 7 Cols -->
+          <!-- Left Column (7 cols): Categories & Monthly Entries -->
           <div class="desktop-col-override lg:col-span-7 space-y-6">
-            <!-- 9 Two-Level Expense Categories -->
+            <!-- Spending by Category & Sub-Tags -->
             <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center justify-between gap-2 mb-3">
                 <div>
                   <h3 class="text-sm font-semibold text-stone-800">Spending by Category & Sub-Tags</h3>
                   <p class="text-[11px] text-stone-400">Tap any category to expand sub-tags</p>
                 </div>
                 <button
+                  type="button"
                   onclick="openModal('custom-tag-modal')"
                   class="px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
                 >
                   + Add Sub-Tag
                 </button>
               </div>
-              <div id="category-breakdown-list" class="space-y-2.5"></div>
+              <div id="category-breakdown-list" class="space-y-2"></div>
             </div>
 
-            <!-- Monthly Entries -->
+            <!-- This Month's Entries -->
             <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center justify-between gap-2 mb-3">
                 <h3 class="text-sm font-semibold text-stone-800">This Month's Entries</h3>
                 <button
+                  type="button"
                   onclick="openModal('ai-log-modal')"
-                  class="text-xs font-medium text-sage-600 hover:text-sage-700 flex items-center gap-1"
+                  class="text-xs text-sage-600 hover:underline font-medium"
                 >
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Add Entry</span>
+                  + Add Entry
                 </button>
               </div>
               <div id="transactions-list" class="divide-y divide-sand-100"></div>
             </div>
           </div>
 
-          <!-- Right 5 Cols -->
+          <!-- Right Column (5 cols): Subscriptions, Paybacks, Banks & Assets -->
           <div class="desktop-col-override lg:col-span-5 space-y-6">
-            <!-- Subscriptions Card -->
+            <!-- Subscriptions Baseline -->
             <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="flex items-center justify-between gap-2 mb-3">
                 <div>
-                  <h3 class="text-sm font-semibold text-stone-800 flex items-center gap-1.5">
-                    <i data-lucide="repeat" class="w-4 h-4 text-sage-600"></i>
-                    <span>Subscriptions Baseline</span>
-                  </h3>
-                  <p class="text-xs text-stone-500 mt-0.5">
-                    Fixed monthly equivalent: <strong id="subs-monthly-baseline" class="text-stone-800 money-value">RM 0.00/mo</strong>
-                  </p>
+                  <h3 class="text-sm font-semibold text-stone-800">Subscriptions Baseline</h3>
+                  <p id="subs-monthly-baseline" class="text-[11px] text-stone-400 money-value">RM 0.00/mo</p>
                 </div>
                 <button
-                  onclick="openModal('subscription-modal')"
-                  class="px-2.5 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs font-medium transition shrink-0"
+                  type="button"
+                  onclick="document.getElementById('sub-edit-id').value=''; openModal('subscription-modal')"
+                  class="px-2.5 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs font-medium transition"
                 >
-                  + Add Subscription
+                  + Add
                 </button>
               </div>
-
-              <div id="subscriptions-list" class="space-y-2 mt-3"></div>
-
-              <button
-                onclick="logAllSubscriptionsToMonth()"
-                class="w-full mt-3.5 py-2.5 px-3 rounded-xl bg-sage-50 hover:bg-sage-100 border border-sage-200 text-sage-700 text-xs font-medium flex items-center justify-center gap-1.5 transition"
-              >
-                <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                <span>Log All Monthly Subs to This Month</span>
-              </button>
+              <div id="subscriptions-list" class="space-y-2"></div>
             </div>
 
-            <!-- Reimbursements & Payback Claims -->
+            <!-- Pending Paybacks -->
             <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex items-center justify-between mb-3">
-                <div>
-                  <h3 class="text-sm font-semibold text-stone-800">Reimbursements & Payback Claims</h3>
-                  <p class="text-xs text-stone-500">Tap "Mark Paid" to credit back your account</p>
-                </div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-semibold text-stone-800">Pending Payback Claims</h3>
                 <button
+                  type="button"
                   onclick="openManualPaybackModal()"
-                  class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium transition"
+                  class="text-xs text-amber-700 hover:underline font-medium"
                 >
                   + Add Claim
                 </button>
               </div>
-              <div id="pending-payback-list" class="space-y-2.5 mt-3"></div>
-
-              <div id="settled-payback-section" class="mt-4 pt-3 border-t border-sand-100 hidden">
-                <button
-                  onclick="toggleSettledPaybacks()"
-                  class="text-xs text-stone-400 hover:text-stone-600 flex items-center gap-1"
-                >
-                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-sage-500"></i>
-                  <span id="settled-toggle-label">Show settled items (0)</span>
-                </button>
-                <div id="settled-payback-list" class="hidden space-y-2 mt-2.5"></div>
-              </div>
+              <div id="pending-payback-list" class="space-y-2"></div>
+              <button type="button" onclick="toggleSettledPaybacks()" class="mt-2 text-[11px] text-stone-400 hover:text-stone-600">
+                Toggle settled history
+              </button>
+              <div id="settled-payback-list" class="hidden mt-2 space-y-1.5 pt-2 border-t border-sand-100"></div>
             </div>
 
             <!-- Banks, Savings, Cash & Investments -->
-            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs space-y-4">
+              <div>
+                <h3 class="text-sm font-semibold text-stone-800">Banks, Savings, Cash & Investments</h3>
+                <p class="text-[11px] text-stone-400">Tap any account to update balance</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onclick="openModal('transfer-modal')"
+                  class="px-3 py-1.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs font-medium flex items-center gap-1 transition"
+                >
+                  <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+                  <span>Transfer</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="openModal('interest-modal')"
+                  class="flex-1 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium transition text-center"
+                >
+                  + Interest / Dividend / Rounding
+                </button>
+                <button
+                  type="button"
+                  onclick="openAddAssetModal()"
+                  class="px-3 py-1.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
+                >
+                  + Add Account
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-sage-50/50 border border-sage-100 text-[11px]">
                 <div>
-                  <h3 class="text-sm font-semibold text-stone-800">Banks, Savings, Cash & Investments</h3>
-                  <p class="text-xs text-stone-500">Tap any account to update balance</p>
+                  <p class="uppercase tracking-wider text-stone-400 text-[10px]">Banks, eWallet & Cash</p>
+                  <p id="card-bank-subtotal" class="text-sm font-bold text-stone-800 money-value">RM 0.00</p>
                 </div>
-                <div class="flex items-center gap-1.5">
-                  <button
-                    onclick="openModal('transfer-modal')"
-                    class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium transition flex items-center gap-1"
-                    title="Move money between your accounts without counting as an expense"
-                  >
-                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
-                    <span>Transfer</span>
-                  </button>
-                  <button
-                    onclick="openModal('interest-modal')"
-                    class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium transition"
-                    title="Log bank interest, dividend, or rounding adjustment"
-                  >
-                    + Interest / Dividend / Rounding
-                  </button>
-                  <button
-                    onclick="openAddAssetModal()"
-                    class="px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
-                  >
-                    + Add Account
-                  </button>
+                <div>
+                  <p class="uppercase tracking-wider text-stone-400 text-[10px]">FD, ASNB, Gold & Stocks</p>
+                  <p id="card-invest-subtotal" class="text-sm font-bold text-stone-800 money-value">RM 0.00</p>
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-sage-50/60 border border-sage-200/60 mb-3 text-xs">
-                <div>
-                  <span class="text-[10px] uppercase tracking-wider text-stone-400 block">Banks, eWallet & Cash</span>
-                  <span id="card-bank-subtotal" class="font-bold text-stone-800 money-value">RM 0.00</span>
-                </div>
-                <div>
-                  <span class="text-[10px] uppercase tracking-wider text-stone-400 block">FD, ASNB, Gold & Stocks</span>
-                  <span id="card-invest-subtotal" class="font-bold text-sage-700 money-value">RM 0.00</span>
-                </div>
-              </div>
+              <div id="assets-grid" class="grid grid-cols-2 gap-2.5"></div>
 
-              <div id="assets-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-
-              <!-- Monthly Interest / Dividends / Rounding Log -->
-              <div class="mt-4 pt-3 border-t border-sand-100">
-                <div class="flex items-center justify-between text-xs mb-2">
-                  <span class="font-medium text-stone-600">Interest, Dividends & Rounding (<span id="interest-month-label">Dec</span>)</span>
-                  <span id="metric-interest-total" class="font-semibold text-sage-700 money-value">+RM 0.00</span>
+              <div class="pt-3 border-t border-sand-100 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-stone-500">Interest, Dividends & Rounding</span>
+                  <span id="metric-interest-total" class="font-semibold text-stone-800 money-value">+RM 0.00</span>
                 </div>
-                <div id="interest-logs-list" class="space-y-1.5"></div>
+                <div id="interest-logs-list" class="space-y-1"></div>
               </div>
             </div>
           </div>
@@ -1637,65 +1628,201 @@
     import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // ==========================================
-    // STORAGE KEYS & GLOBAL STATE
+    // REORDERABLE BLOCKS & CARDS (DESKTOP DRAG-DROP + MOBILE ARROWS)
     // ==========================================
     const STATE_STORAGE_KEY = 'life_bridge_state_v2';
     const PIN_STORAGE_KEY = 'life_bridge_pin_v1';
     const FB_CONFIG_KEY = 'life_bridge_fb_config_v1';
-    const FB_ROOM_KEY = 'life_bridge_room_key_v1';
-
-    let fbApp = null;
-    let fbAuth = null;
-    let fbDb = null;
-    let fbUnsub = null;
-    let fbUser = null;
-    let isApplyingRemote = false;
-
-    let pinMode = 'unlock'; // 'unlock' | 'setup' | 'confirm'
-    let pinBuffer = '';
-    let pinTempSetup = '';
-    let noteTagFilter = 'All';
-    let privacyBlurOn = false;
-    let currentTab = 'tasks';
-    let pendingParsedItems = [];
-    let expandedCategoryIds = {};
+    const FB_ROOM_KEY = 'life_bridge_fb_room_v1';
 
     const DEFAULT_CATEGORIES = [
       { id: 'food', name: 'Food & Drinks', icon: 'utensils', tags: ['Lunch', 'Dinner', 'Coffee / Tea', 'Groceries'] },
-      { id: 'transport', name: 'Transport & Fuel', icon: 'car', tags: ['Petrol', 'Toll / Parking', 'Grab / LRT'] },
-      { id: 'bills', name: 'Bills & Subs', icon: 'receipt', tags: ['Phone / Internet', 'Utilities', 'Subscriptions'] },
-      { id: 'shopping', name: 'Shopping & Errands', icon: 'shopping-bag', tags: ['Household', 'Clothes', 'Online Order'] },
-      { id: 'health', name: 'Health & Self-Care', icon: 'heart-pulse', tags: ['Pharmacy', 'Clinic', 'Gym / Wellness'] },
-      { id: 'social', name: 'Social & Gifts', icon: 'gift', tags: ['Family', 'Friends', 'Gifts'] },
-      { id: 'travel', name: 'Travel & Trips', icon: 'plane', tags: ['Flight / Hotel', 'Activities', 'Souvenirs'] },
+      { id: 'transport', name: 'Transport & Fuel', icon: 'car', tags: ['Petrol', 'Toll / Parking', 'Grab'] },
+      { id: 'bills', name: 'Bills & Subs', icon: 'receipt', tags: ['Phone / WiFi', 'Utilities', 'Subscriptions'] },
+      { id: 'shopping', name: 'Shopping & Errands', icon: 'shopping-bag', tags: ['Household', 'Clothing', 'Online'] },
+      { id: 'health', name: 'Health & Self-Care', icon: 'heart-pulse', tags: ['Pharmacy', 'Clinic', 'Skincare'] },
+      { id: 'social', name: 'Social & Gifts', icon: 'gift', tags: ['Gatherings', 'Gifts', 'Family'] },
+      { id: 'travel', name: 'Travel & Trips', icon: 'plane', tags: ['Flights', 'Hotels', 'Activities'] },
       { id: 'work', name: 'Work / Claims', icon: 'briefcase', tags: ['Office Lunch', 'Supplies', 'Travel Claim'] },
       { id: 'other', name: 'Other', icon: 'more-horizontal', tags: ['Misc'] }
     ];
 
     function getDefaultState() {
       return {
-        updatedAt: 0,
-        sampleCleared: false,
+        monthLabel: new Date().toLocaleDateString('en-MY', { month: 'long', year: 'numeric' }),
+        budgetTarget: 2500,
         tasks: [],
         habits: [],
         notes: [],
-        monthLabel: new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
-        budgetTarget: 2500,
-        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
         transactions: [],
         subscriptions: [],
         paybacks: [],
         assets: [
           { id: 'a_maybank', name: 'Maybank', type: 'Bank / eWallet', balance: 0 },
           { id: 'a_tng', name: 'TNG eWallet', type: 'Bank / eWallet', balance: 0 },
-          { id: 'a_cash', name: 'Cash Wallet', type: 'Cash', balance: 0 }
+          { id: 'a_cash', name: 'Cash Wallet', type: 'Cash', balance: 0 },
+          { id: 'a_ambank', name: 'AmBank', type: 'Bank / eWallet', balance: 0 },
+          { id: 'a_grab', name: 'GrabPay', type: 'Bank / eWallet', balance: 0 }
         ],
         interestLogs: [],
-        archives: []
+        archives: [],
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        uiOrder: {
+          moneyLeft: ['categories', 'transactions'],
+          moneyRight: ['subscriptions', 'paybacks', 'assets'],
+          taskCol: ['work', 'personal']
+        },
+        sampleCleared: false,
+        updatedAt: Date.now()
       };
     }
 
+    let currentTab = 'tasks';
+    let privacyBlurOn = false;
+    let assetsBlurOn = false;
+    let noteTagFilter = 'All';
+    let expandedCategoryIds = {};
+    let pendingParsedItems = [];
+    let pinMode = 'unlock';
+    let pinBuffer = '';
+    let pinTempSetup = '';
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUser = null;
+    let fbUnsub = null;
+    let isApplyingRemote = false;
+
+    let dragCtx = { type: null, id: null };
+
+    window.onBlockDragStart = function (type, id, ev) {
+      dragCtx = { type, id };
+      if (ev && ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', `${type}:${id}`);
+      }
+      if (ev && ev.currentTarget) ev.currentTarget.classList.add('opacity-50');
+    };
+
+    window.onBlockDragEnd = function (ev) {
+      if (ev && ev.currentTarget) ev.currentTarget.classList.remove('opacity-50');
+    };
+
+    window.onBlockDragOver = function (ev) {
+      ev.preventDefault();
+      if (ev && ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+    };
+
+    window.onBlockDrop = function (type, targetId, ev) {
+      ev.preventDefault();
+      if (dragCtx.type !== type || !dragCtx.id || dragCtx.id === targetId) return;
+      reorderCollectionById(type, dragCtx.id, targetId);
+      dragCtx = { type: null, id: null };
+    };
+
+    function getOrderList(type) {
+      if (!appState.uiOrder) appState.uiOrder = {};
+      if (type === 'asset') return appState.assets;
+      if (type === 'note') return appState.notes;
+      if (type === 'moneyLeft') {
+        if (!Array.isArray(appState.uiOrder.moneyLeft)) appState.uiOrder.moneyLeft = ['categories', 'transactions'];
+        return appState.uiOrder.moneyLeft;
+      }
+      if (type === 'moneyRight') {
+        if (!Array.isArray(appState.uiOrder.moneyRight)) appState.uiOrder.moneyRight = ['subscriptions', 'paybacks', 'assets'];
+        return appState.uiOrder.moneyRight;
+      }
+      if (type === 'taskCol') {
+        if (!Array.isArray(appState.uiOrder.taskCol)) appState.uiOrder.taskCol = ['work', 'personal'];
+        return appState.uiOrder.taskCol;
+      }
+      return null;
+    }
+
+    function reorderCollectionById(type, fromId, toId) {
+      const list = getOrderList(type);
+      if (!list) return;
+      const isObj = type === 'asset' || type === 'note';
+      const fromIdx = isObj ? list.findIndex((x) => x.id === fromId) : list.indexOf(fromId);
+      const toIdx = isObj ? list.findIndex((x) => x.id === toId) : list.indexOf(toId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      saveState();
+    }
+
+    window.moveBlockStep = function (type, id, dir, ev) {
+      if (ev) ev.stopPropagation();
+      const list = getOrderList(type);
+      if (!list) return;
+      const isObj = type === 'asset' || type === 'note';
+      const idx = isObj ? list.findIndex((x) => x.id === id) : list.indexOf(id);
+      const targetIdx = idx + dir;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= list.length) return;
+      const tmp = list[idx];
+      list[idx] = list[targetIdx];
+      list[targetIdx] = tmp;
+      saveState();
+    };
+
+    function applySectionOrder() {
+      // Reorder Money Left & Right blocks
+      const moneyGrid = document.querySelector('#view-money .lg\\:grid-cols-12');
+      if (moneyGrid) {
+        const leftCol = moneyGrid.children[0];
+        const rightCol = moneyGrid.children[1];
+        if (leftCol) {
+          const mapL = {
+            categories: document.getElementById('category-breakdown-list')?.closest('.bg-white'),
+            transactions: document.getElementById('transactions-list')?.closest('.bg-white')
+          };
+          getOrderList('moneyLeft').forEach((k) => { if (mapL[k]) leftCol.appendChild(mapL[k]); });
+        }
+        if (rightCol) {
+          const mapR = {
+            subscriptions: document.getElementById('subscriptions-list')?.closest('.bg-white'),
+            paybacks: document.getElementById('pending-payback-list')?.closest('.bg-white'),
+            assets: document.getElementById('assets-grid')?.closest('.bg-white')
+          };
+          getOrderList('moneyRight').forEach((k) => { if (mapR[k]) rightCol.appendChild(mapR[k]); });
+        }
+      }
+      // Reorder Task columns (Work vs Personal)
+      const taskGrid = document.querySelector('#view-tasks .lg\\:grid-cols-2');
+      if (taskGrid) {
+        const workCol = document.getElementById('work-today-list')?.closest('.bg-white');
+        const persCol = document.getElementById('personal-tasks-card');
+        const mapT = { work: workCol, personal: persCol };
+        getOrderList('taskCol').forEach((k) => { if (mapT[k]) taskGrid.appendChild(mapT[k]); });
+      }
+    }
+
+    function wireSectionDragHandles() {
+      const attach = (el, type, id) => {
+        if (!el || el.dataset.dragWired) return;
+        el.dataset.dragWired = '1';
+        el.setAttribute('draggable', 'true');
+        el.addEventListener('dragstart', (e) => window.onBlockDragStart(type, id, e));
+        el.addEventListener('dragend', (e) => window.onBlockDragEnd(e));
+        el.addEventListener('dragover', (e) => window.onBlockDragOver(e));
+        el.addEventListener('drop', (e) => window.onBlockDrop(type, id, e));
+      };
+      attach(document.getElementById('category-breakdown-list')?.closest('.bg-white'), 'moneyLeft', 'categories');
+      attach(document.getElementById('transactions-list')?.closest('.bg-white'), 'moneyLeft', 'transactions');
+      attach(document.getElementById('subscriptions-list')?.closest('.bg-white'), 'moneyRight', 'subscriptions');
+      attach(document.getElementById('pending-payback-list')?.closest('.bg-white'), 'moneyRight', 'paybacks');
+      attach(document.getElementById('assets-grid')?.closest('.bg-white'), 'moneyRight', 'assets');
+      attach(document.getElementById('work-today-list')?.closest('.bg-white'), 'taskCol', 'work');
+      attach(document.getElementById('personal-tasks-card'), 'taskCol', 'personal');
+    }
+
     let appState = getDefaultState();
+
+    function fmtRM(val) {
+      const num = Number(val || 0);
+      const sign = num < 0 ? '-' : '';
+      return `${sign}RM ${Math.abs(num).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
 
     function loadLocalState() {
       try {
@@ -1826,501 +1953,12 @@
       if (typeof lucide !== 'undefined') lucide.createIcons();
     };
 
-    window.clearGlobalSearch = function () {
-      const inp = document.getElementById('global-search');
-      if (inp) inp.value = '';
-      document.getElementById('clear-search-btn')?.classList.add('hidden');
-      renderAll();
-    };
-
-    // ==========================================
-    // 4-DIGIT PIN LOCK (KEYBOARD + TOUCH)
-    // ==========================================
-    function updatePinHeaderUI() {
-      const hasPin = !!localStorage.getItem(PIN_STORAGE_KEY);
-      const lbl = document.getElementById('pin-header-label');
-      const rmBtn = document.getElementById('remove-pin-btn');
-      if (lbl) lbl.textContent = hasPin ? 'Lock' : 'Set PIN';
-      if (rmBtn) rmBtn.classList.toggle('hidden', !hasPin);
-    }
-
-    function renderPinDots() {
-      const dots = document.querySelectorAll('#pin-dots span');
-      dots.forEach((dot, idx) => {
-        if (idx < pinBuffer.length) {
-          dot.classList.add('bg-sage-600');
-          dot.classList.remove('bg-transparent');
-        } else {
-          dot.classList.remove('bg-sage-600');
-          dot.classList.add('bg-transparent');
-        }
-      });
-    }
-
-    window.handlePinHeaderClick = function () {
-      if (localStorage.getItem(PIN_STORAGE_KEY)) {
-        lockAppNow();
-      } else {
-        openPinSetup();
-      }
-    };
-
-    window.lockAppNow = function () {
-      pinMode = 'unlock';
-      pinBuffer = '';
-      document.getElementById('pin-overlay-title').textContent = 'Desk & Life Bridge';
-      document.getElementById('pin-overlay-subtitle').textContent = 'Enter your 4-digit PIN to unlock';
-      document.getElementById('pin-error-msg').textContent = '';
-      document.getElementById('pin-cancel-btn').classList.add('invisible');
-      renderPinDots();
-      document.getElementById('pin-lock-overlay').classList.remove('hidden');
-    };
-
-    window.openPinSetup = function () {
-      closeModal('auth-modal');
-      pinMode = 'setup';
-      pinBuffer = '';
-      pinTempSetup = '';
-      document.getElementById('pin-overlay-title').textContent = 'Set 4-Digit PIN';
-      document.getElementById('pin-overlay-subtitle').textContent = 'Choose a new 4-digit PIN';
-      document.getElementById('pin-error-msg').textContent = '';
-      document.getElementById('pin-cancel-btn').classList.remove('invisible');
-      renderPinDots();
-      document.getElementById('pin-lock-overlay').classList.remove('hidden');
-    };
-
-    window.cancelPinSetup = function () {
-      if (pinMode === 'unlock') return;
-      document.getElementById('pin-lock-overlay').classList.add('hidden');
-      pinBuffer = '';
-      renderPinDots();
-    };
-
-    window.removeAppPin = function () {
-      localStorage.removeItem(PIN_STORAGE_KEY);
-      updatePinHeaderUI();
-      showToast('PIN lock removed', 'info');
-    };
-
-    window.pressPinDigit = function (d) {
-      if (pinBuffer.length >= 4) return;
-      pinBuffer += String(d);
-      document.getElementById('pin-error-msg').textContent = '';
-      renderPinDots();
-      if (pinBuffer.length === 4) {
-        setTimeout(evaluatePinBuffer, 120);
-      }
-    };
-
-    window.backspacePinDigit = function () {
-      pinBuffer = pinBuffer.slice(0, -1);
-      renderPinDots();
-    };
-
-    function evaluatePinBuffer() {
-      const saved = localStorage.getItem(PIN_STORAGE_KEY);
-      if (pinMode === 'unlock') {
-        if (pinBuffer === saved) {
-          document.getElementById('pin-lock-overlay').classList.add('hidden');
-          pinBuffer = '';
-          renderPinDots();
-        } else {
-          document.getElementById('pin-error-msg').textContent = 'Incorrect PIN. Try again.';
-          pinBuffer = '';
-          renderPinDots();
-        }
-      } else if (pinMode === 'setup') {
-        pinTempSetup = pinBuffer;
-        pinBuffer = '';
-        pinMode = 'confirm';
-        document.getElementById('pin-overlay-subtitle').textContent = 'Re-enter your 4-digit PIN to confirm';
-        renderPinDots();
-      } else if (pinMode === 'confirm') {
-        if (pinBuffer === pinTempSetup) {
-          localStorage.setItem(PIN_STORAGE_KEY, pinBuffer);
-          document.getElementById('pin-lock-overlay').classList.add('hidden');
-          pinBuffer = '';
-          pinTempSetup = '';
-          updatePinHeaderUI();
-          showToast('4-digit PIN saved!', 'success');
-        } else {
-          document.getElementById('pin-error-msg').textContent = 'PINs did not match. Try again.';
-          pinMode = 'setup';
-          pinBuffer = '';
-          pinTempSetup = '';
-          document.getElementById('pin-overlay-subtitle').textContent = 'Choose a new 4-digit PIN';
-          renderPinDots();
-        }
-      }
-    }
-
-    document.addEventListener('keydown', (e) => {
-      const overlay = document.getElementById('pin-lock-overlay');
-      if (!overlay || overlay.classList.contains('hidden')) return;
-      if (e.key >= '0' && e.key <= '9') {
-        e.preventDefault();
-        pressPinDigit(e.key);
-      } else if (e.key === 'Backspace') {
-        e.preventDefault();
-        backspacePinDigit();
-      } else if (e.key === 'Escape' && pinMode !== 'unlock') {
-        e.preventDefault();
-        cancelPinSetup();
-      }
-    });
-
-    // ==========================================
-    // CLOUD SYNC (REAL-TIME FIREBASE FIRESTORE)
-    // ==========================================
-    function setSyncStatus(connected, text) {
-      const statusEl = document.getElementById('sync-status-text');
-      const badge = document.getElementById('custom-fb-badge');
-      const title = document.getElementById('auth-modal-status-title');
-      const desc = document.getElementById('auth-modal-status-desc');
-      const discBtn = document.getElementById('disconnect-fb-btn');
-
-      if (statusEl) {
-        statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'} inline-block"></span><span>${text}</span>`;
-      }
-      if (badge) {
-        badge.textContent = connected ? 'Connected' : 'Not Connected';
-        badge.className = connected
-          ? 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700'
-          : 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
-      }
-      if (title) title.textContent = connected ? 'Cloud Sync Active' : 'Session Mode (Local Storage)';
-      if (desc) desc.textContent = connected
-        ? 'Live cross-device sync is connected to your personal Firebase database.'
-        : 'Paste your personal Firebase config below to sync live across Windows PC, MacBook, iPad, and iPhone.';
-      if (discBtn) discBtn.classList.toggle('hidden', !connected);
-    }
-
-    function populateAuthModal() {
-      const roomInput = document.getElementById('sync-room-key-input');
-      const cfgInput = document.getElementById('custom-firebase-input');
-      const uidEl = document.getElementById('auth-uid-display');
-      if (roomInput) roomInput.value = localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge';
-      if (cfgInput && !cfgInput.value) {
-        const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
-        if (savedCfg) cfgInput.value = savedCfg;
-      }
-      if (uidEl) uidEl.textContent = fbUser ? `Device Session ID: ${fbUser.uid}` : '';
-    }
-
-    function parseFirebaseConfigInput(raw) {
-      let cleaned = raw.trim();
-      const firstBrace = cleaned.indexOf('{');
-      const lastBrace = cleaned.lastIndexOf('}');
-      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
-      }
-      // Convert JS object literal keys to strict JSON
-      const jsonStr = cleaned
-        .replace(/\/\/.*$/gm, '')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-        .replace(/'/g, '"')
-        .replace(/,\s*([}\]])/g, '$1');
-      const parsed = JSON.parse(jsonStr);
-      if (!parsed.apiKey || !parsed.projectId) {
-        throw new Error('Config must include apiKey and projectId');
-      }
-      return parsed;
-    }
-
-    window.saveCustomFirebaseConfig = async function () {
-      const rawCfg = document.getElementById('custom-firebase-input')?.value || '';
-      const roomKey = (document.getElementById('sync-room-key-input')?.value || 'jh_life_bridge').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-      if (!rawCfg.trim()) {
-        showToast('Please paste your firebaseConfig block first.', 'error');
-        return;
-      }
-      try {
-        const cfgObj = parseFirebaseConfigInput(rawCfg);
-        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfgObj, null, 2));
-        localStorage.setItem(FB_ROOM_KEY, roomKey);
-        showToast('Connecting to Firebase...', 'info');
-        await connectToFirebase(cfgObj, roomKey);
-        closeModal('auth-modal');
-      } catch (err) {
-        console.error('Firebase parse/connect error:', err);
-        showToast('Invalid firebaseConfig. Copy the full { ... } block from Firebase.', 'error');
-      }
-    };
-
-    window.disconnectCustomFirebase = async function () {
-      if (fbUnsub) { fbUnsub(); fbUnsub = null; }
-      localStorage.removeItem(FB_CONFIG_KEY);
-      fbApp = null; fbAuth = null; fbDb = null; fbUser = null;
-      setSyncStatus(false, 'Session Mode');
-      showToast('Disconnected from Cloud Sync.', 'info');
-    };
-
-    async function connectToFirebase(cfgObj, roomKey) {
-      try {
-        if (fbUnsub) { fbUnsub(); fbUnsub = null; }
-        const existing = getApps().find((a) => a.name === 'lifeBridgeSync');
-        if (existing) await deleteApp(existing).catch(() => {});
-
-        fbApp = initializeApp(cfgObj, 'lifeBridgeSync');
-        fbAuth = getAuth(fbApp);
-        fbDb = getFirestore(fbApp);
-
-        const cred = await signInAnonymously(fbAuth);
-        fbUser = cred.user;
-        const uidEl = document.getElementById('auth-uid-display');
-        if (uidEl) uidEl.textContent = `Device Session ID: ${fbUser.uid}`;
-
-        const docRef = doc(fbDb, 'life_bridge_rooms', roomKey);
-        const snap = await getDoc(docRef);
-        if (snap.exists() && snap.data().payload) {
-          const remote = JSON.parse(snap.data().payload);
-          if ((remote.updatedAt || 0) >= (appState.updatedAt || 0)) {
-            isApplyingRemote = true;
-            appState = { ...getDefaultState(), ...remote };
-            localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(appState));
-            renderAll();
-            isApplyingRemote = false;
-          } else {
-            await pushStateToCloud();
-          }
-        } else {
-          await pushStateToCloud();
-        }
-
-        fbUnsub = onSnapshot(docRef, (liveSnap) => {
-          if (!liveSnap.exists() || !liveSnap.data().payload) return;
-          const remote = JSON.parse(liveSnap.data().payload);
-          if ((remote.updatedAt || 0) > (appState.updatedAt || 0)) {
-            isApplyingRemote = true;
-            appState = { ...getDefaultState(), ...remote };
-            localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(appState));
-            renderAll();
-            isApplyingRemote = false;
-          }
-        }, (err) => {
-          console.warn('Firestore snapshot error:', err);
-          setSyncStatus(false, 'Sync Error');
-        });
-
-        setSyncStatus(true, 'Synced Live');
-        showToast('Cloud Sync connected!', 'success');
-      } catch (err) {
-        console.error('Firebase connect error:', err);
-        setSyncStatus(false, 'Sync Error');
-        showToast('Check Firebase Anonymous Auth & Firestore Rules.', 'error');
-      }
-    }
-
-    async function pushStateToCloud() {
-      if (!fbDb || !fbUser) return;
-      const roomKey = localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge';
-      try {
-        await setDoc(doc(fbDb, 'life_bridge_rooms', roomKey), {
-          updatedAt: appState.updatedAt,
-          payload: JSON.stringify(appState)
-        });
-      } catch (err) {
-        console.warn('Cloud push notice:', err);
-      }
-    }
-
-    function initCloudSync() {
-      const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
-      const roomKey = localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge';
-      if (savedCfg) {
-        try {
-          const cfgObj = JSON.parse(savedCfg);
-          connectToFirebase(cfgObj, roomKey);
-        } catch (e) {
-          setSyncStatus(false, 'Session Mode');
-        }
-      } else {
-        setSyncStatus(false, 'Session Mode');
-      }
-    }
-
-    // ==========================================
-    // TASKS & HABITS
-    // ==========================================
-    window.handleAddTask = function (e) {
-      e.preventDefault();
-      const input = document.getElementById('new-task-input');
-      const title = input.value.trim();
-      if (!title) return;
-      appState.tasks.unshift({
-        id: 't_' + Date.now(),
-        title,
-        context: document.getElementById('new-task-context').value,
-        horizon: document.getElementById('new-task-horizon').value,
-        done: false
-      });
-      input.value = '';
-      saveState();
-    };
-
-    window.toggleTaskDone = function (id) {
-      const t = appState.tasks.find((x) => x.id === id);
-      if (!t) return;
-      t.done = !t.done;
-      saveState();
-    };
-
-    window.toggleTaskHorizon = function (id) {
-      const t = appState.tasks.find((x) => x.id === id);
-      if (!t) return;
-      t.horizon = t.horizon === 'Today' ? 'Later' : 'Today';
-      saveState();
-    };
-
-    window.deleteTask = function (id) {
-      appState.tasks = appState.tasks.filter((x) => x.id !== id);
-      saveState();
-    };
-
-    window.moveUnfinishedToLater = function () {
-      let count = 0;
-      appState.tasks.forEach((t) => {
-        if (!t.done && t.horizon === 'Today') {
-          t.horizon = 'Later';
-          count++;
-        }
-      });
-      if (count) {
-        saveState();
-        showToast(`Parked ${count} unfinished task(s) to Later.`, 'info');
-      }
-    };
-
-    window.clearCompletedTasks = function () {
-      appState.tasks = appState.tasks.filter((t) => !t.done);
-      saveState();
-    };
-
-    window.handleAddHabit = function (e) {
-      e.preventDefault();
-      const name = document.getElementById('habit-name-input').value.trim();
-      const target = parseInt(document.getElementById('habit-target-input').value, 10) || 3;
-      if (!name) return;
-      appState.habits.push({ id: 'h_' + Date.now(), name, target, doneCount: 0 });
-      document.getElementById('habit-name-input').value = '';
-      closeModal('habit-modal');
-      saveState();
-    };
-
-    window.toggleHabitBubble = function (id, idx) {
-      const h = appState.habits.find((x) => x.id === id);
-      if (!h) return;
-      h.doneCount = idx + 1 === h.doneCount ? idx : idx + 1;
-      saveState();
-    };
-
-    window.resetWeeklyHabits = function () {
-      appState.habits.forEach((h) => (h.doneCount = 0));
-      saveState();
-      showToast('Weekly habit bubbles reset.', 'info');
-    };
-
-    window.deleteHabit = function (id) {
-      appState.habits = appState.habits.filter((x) => x.id !== id);
-      saveState();
-    };
-
-    // ==========================================
-    // SCRATCHPAD NOTES
-    // ==========================================
-    window.setNoteTagFilter = function (tag) {
-      noteTagFilter = tag;
-      document.querySelectorAll('.note-filter-btn').forEach((b) => {
-        const active = b.textContent.trim() === tag;
-        b.className = active
-          ? 'note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-800 text-white'
-          : 'note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200';
-      });
-      renderNotes();
-    };
-
-    window.handleAddNote = function (e) {
-      e.preventDefault();
-      const body = document.getElementById('note-body-input').value.trim();
-      if (!body) return;
-      appState.notes.unshift({
-        id: 'n_' + Date.now(),
-        title: document.getElementById('note-title-input').value.trim(),
-        body,
-        tag: document.getElementById('note-tag-input').value,
-        pinned: document.getElementById('note-pinned-input').checked,
-        createdAt: new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
-      });
-      document.getElementById('note-title-input').value = '';
-      document.getElementById('note-body-input').value = '';
-      document.getElementById('note-pinned-input').checked = false;
-      saveState();
-    };
-
-    window.togglePinNote = function (id) {
-      const n = appState.notes.find((x) => x.id === id);
-      if (!n) return;
-      n.pinned = !n.pinned;
-      saveState();
-    };
-
-    window.deleteNote = function (id) {
-      appState.notes = appState.notes.filter((x) => x.id !== id);
-      saveState();
-    };
-
-    window.copyNoteBody = function (id) {
-      const n = appState.notes.find((x) => x.id === id);
-      if (!n) return;
-      const ta = document.createElement('textarea');
-      ta.value = n.body;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      showToast('Copied note to clipboard!', 'success');
-    };
-
-    // ==========================================
-    // MONEY SNAPSHOT, ACCOUNTS & PAYBACKS
-    // ==========================================
-    function fmtRM(num) {
-      const v = Number(num || 0);
-      return (v < 0 ? '-RM ' : 'RM ') + Math.abs(v).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function populateCategoryDropdown(selectId) {
-      const sel = document.getElementById(selectId);
-      if (!sel) return;
-      sel.innerHTML = appState.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
-    }
-
-    function populateAccountDropdown(selectId, includeNone = false) {
-      const sel = document.getElementById(selectId);
-      if (!sel) return;
-      sel.innerHTML = (includeNone ? '<option value="">-- Do not adjust account --</option>' : '') +
-        appState.assets.map((a) => `<option value="${a.id}">${a.name} (${fmtRM(a.balance)})</option>`).join('');
-    }
-
-    window.handleAddCustomSubTag = function (e) {
-      e.preventDefault();
-      const catId = document.getElementById('custom-tag-category-select').value;
-      const name = document.getElementById('custom-tag-name-input').value.trim();
-      const cat = appState.categories.find((c) => c.id === catId);
-      if (cat && name && !cat.tags.includes(name)) {
-        cat.tags.push(name);
-        expandedCategoryIds[catId] = true;
-        saveState();
-        showToast(`Added "${name}" under ${cat.name}`, 'success');
-      }
-      document.getElementById('custom-tag-name-input').value = '';
-      closeModal('custom-tag-modal');
-    };
-
-    window.toggleCategoryExpand = function (catId) {
-      expandedCategoryIds[catId] = !expandedCategoryIds[catId];
-      renderMoney();
+    window.toggleAssetsBlur = function () {
+      assetsBlurOn = !assetsBlurOn;
+      const box = document.getElementById('total-assets-values');
+      if (box) box.classList.toggle('privacy-blur', assetsBlurOn);
+      const icon = document.getElementById('assets-blur-icon');
+      if (icon) icon.setAttribute('data-lucide', assetsBlurOn ? 'eye-off' : 'eye');
       if (typeof lucide !== 'undefined') lucide.createIcons();
     };
 
@@ -2584,9 +2222,9 @@
       const a = appState.assets.find((x) => x.id === id);
       if (!a) return;
       document.getElementById('asset-edit-id').value = a.id;
-      document.getElementById('asset-name-input').value = a.name;
-      document.getElementById('asset-type-input').value = a.type;
-      document.getElementById('asset-balance-input').value = a.balance;
+      document.getElementById('asset-name-input').value = a.name || '';
+      document.getElementById('asset-type-input').value = a.type || 'Bank / eWallet';
+      document.getElementById('asset-balance-input').value = a.balance ?? 0;
       document.getElementById('asset-modal-title').textContent = 'Update Balance';
       document.getElementById('delete-asset-btn').classList.remove('hidden');
       openModal('asset-modal');
@@ -2598,6 +2236,7 @@
       const name = document.getElementById('asset-name-input').value.trim();
       const type = document.getElementById('asset-type-input').value;
       const balance = parseFloat(document.getElementById('asset-balance-input').value) || 0;
+      if (!name) return;
       if (id) {
         const a = appState.assets.find((x) => x.id === id);
         if (a) { a.name = name; a.type = type; a.balance = balance; }
@@ -2606,12 +2245,57 @@
       }
       closeModal('asset-modal');
       saveState();
+      showToast('Account balance saved!', 'success');
     };
 
     window.deleteCurrentAsset = function () {
       const id = document.getElementById('asset-edit-id').value;
+      if (!id) return;
       appState.assets = appState.assets.filter((x) => x.id !== id);
       closeModal('asset-modal');
+      saveState();
+      showToast('Account removed.', 'info');
+    };
+
+    window.moveAsset = function (index, direction, e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const target = index + direction;
+      if (target < 0 || target >= appState.assets.length) return;
+      const temp = appState.assets[index];
+      appState.assets[index] = appState.assets[target];
+      appState.assets[target] = temp;
+      saveState();
+    };
+
+    let draggedAssetIndex = null;
+    window.onAssetDragStart = function (e, index) {
+      draggedAssetIndex = index;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(index));
+      e.currentTarget.classList.add('opacity-50', 'scale-95');
+    };
+    window.onAssetDragEnd = function (e) {
+      e.currentTarget.classList.remove('opacity-50', 'scale-95');
+      draggedAssetIndex = null;
+    };
+    window.onAssetDragOver = function (e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      e.currentTarget.classList.add('ring-2', 'ring-sage-400');
+    };
+    window.onAssetDragLeave = function (e) {
+      e.currentTarget.classList.remove('ring-2', 'ring-sage-400');
+    };
+    window.onAssetDrop = function (e, targetIndex) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('ring-2', 'ring-sage-400');
+      const fromIndex = draggedAssetIndex !== null ? draggedAssetIndex : parseInt(e.dataTransfer.getData('text/plain'), 10);
+      if (isNaN(fromIndex) || fromIndex === targetIndex) return;
+      const [moved] = appState.assets.splice(fromIndex, 1);
+      appState.assets.splice(targetIndex, 0, moved);
       saveState();
     };
 
@@ -3033,12 +2717,14 @@
       document.getElementById('badge-notes').textContent = appState.notes.length;
       const grid = document.getElementById('notes-grid');
       if (!grid) return;
-      grid.innerHTML = notes.map((n) => `
-        <div class="bg-white rounded-2xl border ${n.pinned ? 'border-sage-300 ring-1 ring-sage-100' : 'border-sand-200'} p-4 shadow-2xs flex flex-col justify-between gap-3">
+      grid.innerHTML = notes.map((n, i) => `
+        <div draggable="true" ondragstart="onBlockDragStart('note','${n.id}',event)" ondragend="onBlockDragEnd(event)" ondragover="onBlockDragOver(event)" ondrop="onBlockDrop('note','${n.id}',event)" class="bg-white rounded-2xl border ${n.pinned ? 'border-sage-300 ring-1 ring-sage-100' : 'border-sand-200'} p-4 shadow-2xs flex flex-col justify-between gap-3 cursor-grab active:cursor-grabbing">
           <div>
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sand-100 text-stone-600">${n.tag}</span>
-              <div class="flex items-center gap-1">
+              <div class="flex items-center gap-0.5">
+                <button onclick="moveBlockStep('note','${n.id}',-1,event)" class="p-1 rounded-lg text-stone-300 hover:text-stone-700" title="Move left/up">←</button>
+                <button onclick="moveBlockStep('note','${n.id}',1,event)" class="p-1 rounded-lg text-stone-300 hover:text-stone-700" title="Move right/down">→</button>
                 <button onclick="openEditNoteModal('${n.id}')" class="p-1 rounded-lg text-stone-400 hover:text-sage-600" title="Edit note"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button onclick="togglePinNote('${n.id}')" class="p-1 rounded-lg ${n.pinned ? 'text-sage-600 bg-sage-50' : 'text-stone-400 hover:text-stone-600'}" title="Pin note"><i data-lucide="pin" class="w-3.5 h-3.5"></i></button>
                 <button onclick="copyNoteBody('${n.id}')" class="p-1 rounded-lg text-stone-400 hover:text-stone-700" title="Copy"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
@@ -3093,7 +2779,7 @@
 
       // Categories (Expandable Accordion with Sub-Tags & RM Totals)
       const catList = document.getElementById('category-breakdown-list');
-      catList.innerHTML = appState.categories.map((c) => {
+      if (catList) catList.innerHTML = appState.categories.map((c) => {
         const catTxs = appState.transactions.filter((t) => t.categoryId === c.id);
         const sum = catTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
         const isOpen = !!expandedCategoryIds[c.id];
@@ -3132,7 +2818,7 @@
 
       // Transactions
       const txList = document.getElementById('transactions-list');
-      txList.innerHTML = appState.transactions.map((t) => {
+      if (txList) txList.innerHTML = appState.transactions.map((t) => {
         const catName = appState.categories.find((c) => c.id === t.categoryId)?.name || 'Other';
         const tagBadge = t.subTag ? `<span class="px-1.5 py-0.5 rounded bg-sage-50 text-sage-700 font-medium">${t.subTag}</span>` : '';
         return `
@@ -3151,48 +2837,37 @@
 
       // Subscriptions
       const subsBaseline = appState.subscriptions.reduce((s, x) => s + (x.cycle === 'Yearly' ? x.amount / 12 : x.amount), 0);
-      document.getElementById('subs-monthly-baseline').textContent = `${fmtRM(subsBaseline)}/mo`;
-      document.getElementById('subscriptions-list').innerHTML = appState.subscriptions.map((s) => `
-        <div class="flex items-center justify-between p-2 rounded-xl bg-cream/60 border border-sand-100 text-xs">
-          <button type="button" onclick="openEditSubModal('${s.id}')" class="text-left flex-1 min-w-0 pr-2 hover:opacity-80"><span class="font-medium text-stone-700">${s.name}</span> <span class="text-[10px] text-stone-400">(${s.cycle})</span></button>
+      const subsBaseEl = document.getElementById('subs-monthly-baseline');
+      if (subsBaseEl) subsBaseEl.textContent = `${fmtRM(subsBaseline)}/mo`;
+      const subsListEl = document.getElementById('subscriptions-list');
+      if (subsListEl) subsListEl.innerHTML = appState.subscriptions.map((s) => `
           <div class="flex items-center gap-2 shrink-0">
             <span class="font-semibold money-value">${fmtRM(s.amount)}</span>
-            <button type="button" onclick="openEditSubModal('${s.id}')" class="text-stone-300 hover:text-sage-600" title="Edit subscription"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-            <button type="button" onclick="deleteSubscription('${s.id}')" class="text-stone-300 hover:text-red-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+            <button type="button" onclick="openEditSubModal('${s.id}')" class="text-stone-300 hover:text-sage-600" title="Edit"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+            <button type="button" onclick="deleteSubscription('${s.id}')" class="text-stone-300 hover:text-red-500" title="Delete"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
           </div>
-        </div>`).join('') || '<p class="text-xs text-stone-400 italic">No subscriptions yet.</p>';
+        </div>`).join('') || '<p class="text-xs text-stone-400 italic">No subscriptions added yet.</p>';
 
-      // Paybacks
-      document.getElementById('pending-payback-list').innerHTML = pending.map((p) => `
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/50 border border-amber-100 text-xs">
-          <button type="button" onclick="openEditPaybackModal('${p.id}')" class="text-left flex-1 min-w-0 pr-2 hover:opacity-80"><p class="font-medium text-stone-800 truncate">${p.desc}</p><p class="text-[10px] text-stone-400">${p.date || ''}</p></button>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span class="font-bold text-amber-800 money-value">${fmtRM(p.amount)}</span>
-            <button type="button" onclick="openEditPaybackModal('${p.id}')" class="text-stone-400 hover:text-sage-600 p-0.5" title="Edit claim"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-            <button type="button" onclick="openSettlePaybackModal('${p.id}')" class="px-2 py-1 rounded-lg bg-sage-600 text-white text-[10px] font-medium">Mark Paid</button>
+      // Assets (Draggable + ← / → tap arrows for phone & desktop)
+      const assetsGridEl = document.getElementById('assets-grid');
+      if (assetsGridEl) assetsGridEl.innerHTML = appState.assets.map((a, idx) => `
+          <div class="absolute top-2 right-2 flex items-center gap-0.5">
+            <button type="button" onclick="moveBlockStep('asset','${a.id}',-1,event)" ${idx === 0 ? 'disabled' : ''} class="px-1 py-0.5 rounded text-[10px] text-stone-400 hover:text-stone-700 disabled:opacity-25" title="Move earlier">←</button>
+            <button type="button" onclick="moveBlockStep('asset','${a.id}',1,event)" ${idx === appState.assets.length - 1 ? 'disabled' : ''} class="px-1 py-0.5 rounded text-[10px] text-stone-400 hover:text-stone-700 disabled:opacity-25" title="Move later">→</button>
           </div>
-        </div>`).join('') || '<p class="text-xs text-stone-400 italic">No pending claims.</p>';
-
-      const settledSec = document.getElementById('settled-payback-section');
-      settledSec.classList.toggle('hidden', settled.length === 0);
-      document.getElementById('settled-toggle-label').textContent = `Show settled items (${settled.length})`;
-      document.getElementById('settled-payback-list').innerHTML = settled.map((p) => `
-        <div class="flex items-center justify-between text-[11px] text-stone-500 px-2">
-          <span class="line-through">${p.desc}</span><span class="money-value">${fmtRM(p.amount)} (${p.settledMethod || 'Paid'})</span>
+          <button type="button" onclick="openEditAssetModal('${a.id}')" class="w-full text-left pr-10">
+            <p class="text-[10px] uppercase tracking-wider text-stone-400 truncate">${a.type}</p>
+            <p class="text-xs font-semibold text-stone-800 truncate">${a.name}</p>
+            <p class="text-sm font-bold text-sage-700 mt-0.5 money-value">${fmtRM(a.balance)}</p>
+          </button>
         </div>`).join('');
-
-      // Assets
-      document.getElementById('assets-grid').innerHTML = appState.assets.map((a) => `
-        <button onclick="openEditAssetModal('${a.id}')" class="p-3 rounded-xl bg-cream/70 hover:bg-sage-50/60 border border-sand-200 text-left transition">
-          <p class="text-[10px] uppercase tracking-wider text-stone-400 truncate">${a.type}</p>
-          <p class="text-xs font-semibold text-stone-800 truncate">${a.name}</p>
-          <p class="text-sm font-bold text-sage-700 mt-0.5 money-value">${fmtRM(a.balance)}</p>
-        </button>`).join('');
 
       // Interest logs
       const intSum = appState.interestLogs.reduce((s, x) => s + Number(x.amount || 0), 0);
-      document.getElementById('metric-interest-total').textContent = (intSum >= 0 ? '+' : '') + fmtRM(intSum);
-      document.getElementById('interest-logs-list').innerHTML = appState.interestLogs.map((l) => `
+      const intTotalEl = document.getElementById('metric-interest-total');
+      if (intTotalEl) intTotalEl.textContent = (intSum >= 0 ? '+' : '') + fmtRM(intSum);
+      const intLogsEl = document.getElementById('interest-logs-list');
+      if (intLogsEl) intLogsEl.innerHTML = appState.interestLogs.map((l) => `
         <div class="flex items-center justify-between text-[11px] text-stone-600">
           <span>${l.source} (${l.type})</span><span class="font-medium money-value">${l.amount >= 0 ? '+' : ''}${fmtRM(l.amount)}</span>
         </div>`).join('');
@@ -3212,6 +2887,8 @@
       renderTasks();
       renderNotes();
       renderMoney();
+      applySectionOrder();
+      wireSectionDragHandles();
       if (privacyBlurOn) {
         document.querySelectorAll('.money-value, #personal-tasks-content, #scratchpad-notes-wrapper').forEach((el) => el.classList.add('privacy-blur'));
       }
