@@ -1374,6 +1374,10 @@
           <label class="block text-xs font-medium text-stone-600 mb-1">Note (Optional)</label>
           <input type="text" id="transfer-note-input" placeholder="e.g., GrabPay Wallet top-up" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
         </div>
+        <label class="flex items-start gap-2 p-2.5 rounded-xl bg-cream border border-sand-200 text-[11px] text-stone-600 cursor-pointer select-none">
+          <input type="checkbox" id="transfer-log-only-input" class="mt-0.5 rounded text-sage-600 focus:ring-sage-500" />
+          <span><strong>Log past transfer only</strong> (adds to This Month's Entries without changing current account balances)</span>
+        </label>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('transfer-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
           <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Confirm Transfer</button>
@@ -2341,6 +2345,7 @@
       const toId = document.getElementById('transfer-to-select').value;
       const amount = parseFloat(document.getElementById('transfer-amount-input').value) || 0;
       const note = document.getElementById('transfer-note-input').value.trim();
+      const logOnly = !!document.getElementById('transfer-log-only-input')?.checked;
 
       if (!fromId || !toId) {
         showToast('Please select both accounts.', 'error');
@@ -2359,8 +2364,10 @@
       const toAcc = appState.assets.find((x) => x.id === toId);
       if (!fromAcc || !toAcc) return;
 
-      fromAcc.balance = Number((Number(fromAcc.balance) - amount).toFixed(2));
-      toAcc.balance = Number((Number(toAcc.balance) + amount).toFixed(2));
+      if (!logOnly) {
+        fromAcc.balance = Number((Number(fromAcc.balance) - amount).toFixed(2));
+        toAcc.balance = Number((Number(toAcc.balance) + amount).toFixed(2));
+      }
 
       appState.transactions.unshift({
         id: 'tx_' + Date.now() + Math.random().toString(36).slice(2, 5),
@@ -2376,7 +2383,12 @@
       e.target.reset();
       closeModal('transfer-modal');
       saveState();
-      showToast(`Transferred ${fmtRM(amount)}: ${fromAcc.name} → ${toAcc.name}${note ? ` (${note})` : ''}`, 'success');
+      showToast(
+        logOnly
+          ? `Logged past transfer ${fmtRM(amount)}: ${fromAcc.name} → ${toAcc.name} (balances unchanged)`
+          : `Transferred ${fmtRM(amount)}: ${fromAcc.name} → ${toAcc.name}${note ? ` (${note})` : ''}`,
+        'success'
+      );
     };
 
     window.openManualPaybackModal = function () {
