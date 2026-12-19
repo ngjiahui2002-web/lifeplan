@@ -910,703 +910,23 @@
           >
             Enter manually →
           </button>
-          <button
-            type="button"
-            onclick="parseQuickTextLines()"
-            class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition flex items-center gap-2 shadow-2xs"
-          >
-            <i data-lucide="wand-2" class="w-4 h-4"></i>
-            <span>Parse & Review</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Step 2: Review & Confirm Rows -->
-      <div id="ai-preview-step" class="hidden space-y-4 mt-4">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-sage-700 bg-sage-50 px-2.5 py-1 rounded-lg">Review & Confirm Entries</span>
-          <button type="button" onclick="resetAiModal()" class="text-xs text-stone-500 hover:text-stone-700">← Back</button>
-        </div>
-
-        <div id="parsed-items-container" class="space-y-3 max-h-80 overflow-y-auto pr-1"></div>
-
-        <div class="flex items-center justify-between pt-3 border-t border-sand-100">
-          <button
-            type="button"
-            onclick="addBlankParsedItem()"
-            class="text-xs font-medium text-sage-600 hover:text-sage-700 flex items-center gap-1"
-          >
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Add another row</span>
-          </button>
-          <button
-            type="button"
-            onclick="saveConfirmedTransactions()"
-            class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition shadow-2xs"
-          >
-            Save to Money Snapshot
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. Add Custom Sub-Tag Modal -->
-  <div id="custom-tag-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Add Custom Sub-Tag</h3>
-        <button onclick="closeModal('custom-tag-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleAddCustomSubTag(event)" class="space-y-3.5 mt-4">
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Parent Category</label>
-          <select id="custom-tag-category-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">New Sub-Tag Name</label>
-          <input type="text" id="custom-tag-name-input" required placeholder="e.g., Korea Trip, Vet Visit, Gifts" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('custom-tag-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Add Sub-Tag</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2b. Edit / Delete Sub-Tag Modal -->
-  <div id="edit-tag-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Edit Sub-Tag</h3>
-        <button onclick="closeModal('edit-tag-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleRenameSubTag(event)" class="space-y-3.5 mt-4">
-        <input type="hidden" id="edit-tag-cat-id" />
-        <input type="hidden" id="edit-tag-old-name" />
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Sub-Tag Name</label>
-          <input type="text" id="edit-tag-new-name" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
-        </div>
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="handleDeleteSubTag()" class="text-xs text-red-500 hover:underline">Delete Sub-Tag</button>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('edit-tag-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
-            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Name</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2c. Edit Transaction Entry Modal -->
-  <div id="edit-tx-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Edit Entry</h3>
-        <button onclick="closeModal('edit-tx-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleSaveEditTx(event)" class="space-y-3 mt-4">
-        <input type="hidden" id="edit-tx-id" />
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Description</label>
-          <input type="text" id="edit-tx-desc" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
-            <input type="number" step="0.01" id="edit-tx-amount" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Date</label>
-            <input type="text" id="edit-tx-date" placeholder="e.g., 17 Dec" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Category</label>
-          <select id="edit-tx-category" onchange="syncEditTxSubTags()" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Sub-Tag</label>
-          <select id="edit-tx-subtag" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
-        </div>
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="deleteEditingTx()" class="text-xs text-red-500 hover:underline">Delete</button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('edit-tx-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
-            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Changes</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2d. Add / Edit Subscription Modal -->
-  <div id="subscription-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 id="sub-modal-title" class="text-base font-semibold text-stone-800">Add Subscription</h3>
-        <button onclick="closeModal('subscription-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleSaveSubscription(event)" class="space-y-3.5 mt-4">
-        <input type="hidden" id="sub-edit-id" />
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Name</label>
-          <input type="text" id="sub-name-input" required placeholder="e.g., iCloud+, Spotify, Netflix" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
-            <input type="number" step="0.01" id="sub-amount-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Billing Cycle</label>
-            <select id="sub-cycle-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-              <option value="Monthly">Monthly</option>
-              <option value="Yearly">Yearly</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" id="sub-delete-btn" onclick="deleteEditingSub()" class="hidden text-xs text-red-500 hover:underline">Delete</button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button type="button" onclick="closeModal('subscription-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
-            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2e. Edit Task Modal -->
-  <div id="edit-task-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Edit Task</h3>
-        <button onclick="closeModal('edit-task-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleSaveEditTask(event)" class="space-y-3.5 mt-4">
-        <input type="hidden" id="edit-task-id" />
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Task Title</label>
-          <input type="text" id="edit-task-title" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Context</label>
-            <select id="edit-task-context" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-              <option value="Work">🏢 Work</option>
-              <option value="Personal">🏡 Personal</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Horizon</label>
-            <select id="edit-task-horizon" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-              <option value="Today">☀️ Today</option>
-              <option value="Later">🌤️ Later</option>
-            </select>
-          </div>
-        </div>
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="deleteEditingTask()" class="text-xs text-red-500 hover:underline">Delete</button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('edit-task-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
-            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Task</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2f. Edit Note Modal -->
-  <div id="edit-note-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Edit Note</h3>
-        <button onclick="closeModal('edit-note-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleSaveEditNote(event)" class="space-y-3 mt-4">
-        <input type="hidden" id="edit-note-id" />
-        <div class="flex gap-2">
-          <input type="text" id="edit-note-title" placeholder="Title (optional)" class="flex-1 px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-          <select id="edit-note-tag" class="px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-            <option value="Work">Work</option>
-            <option value="Personal">Personal</option>
-            <option value="Link">Link</option>
-            <option value="Idea">Idea</option>
-          </select>
-        </div>
-        <textarea id="edit-note-body" rows="4" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></textarea>
-        <div class="flex items-center justify-between pt-1">
-          <button type="button" onclick="deleteEditingNote()" class="text-xs text-red-500 hover:underline">Delete</button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('edit-note-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
-            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Note</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2g. Edit Habit Modal -->
-  <div id="edit-habit-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Edit Weekly Habit</h3>
-        <button onclick="closeModal('edit-habit-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleSaveEditHabit(event)" class="space-y-3.5 mt-4">
-        <input type="hidden" id="edit-habit-id" />
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Habit Name</label>
-          <input type="text" id="edit-habit-name" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Weekly Goal (Times per Week)</label>
-          <select id="edit-habit-target" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-            <option value="2">2x / week</option>
-            <option value="3">3x / week</option>
-            <option value="4">4x / week</option>
-            <option value="5">5x / week</option>
-          </select>
-        </div>
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="deleteEditingHabit()" class="text-xs text-red-500 hover:underline">Delete</button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('edit-habit-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
-            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Habit</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2h. Edit Payback Claim Modal -->
-  <div id="edit-payback-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Edit Payback Claim</h3>
-        <button onclick="closeModal('edit-payback-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleSaveEditPayback(event)" class="space-y-3.5 mt-4">
-        <input type="hidden" id="edit-payback-id" />
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Description</label>
-          <input type="text" id="edit-payback-desc" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
-            <input type="number" step="0.01" id="edit-payback-amount" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Date</label>
-            <input type="text" id="edit-payback-date" placeholder="e.g., 17 Dec" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-          </div>
-        </div>
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="deleteEditingPayback()" class="text-xs text-red-500 hover:underline">Delete</button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('edit-payback-modal')" class="px-3 py-2 text-xs text-stone-600">Cancel</button>
-            <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Claim</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 4. Add Weekly Habit Modal -->
-  <div id="habit-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Add Gentle Weekly Habit</h3>
-        <button onclick="closeModal('habit-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleAddHabit(event)" class="space-y-3.5 mt-4">
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Habit Name</label>
-          <input type="text" id="habit-name-input" required placeholder="e.g., Reading (3 pages), Brisk Walk" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Soft Weekly Goal (Times per Week)</label>
-          <select id="habit-target-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-            <option value="2">2x / week</option>
-            <option value="3" selected>3x / week</option>
-            <option value="4">4x / week</option>
-            <option value="5">5x / week</option>
-          </select>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('habit-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Add Habit</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 5. Edit / Add Account Modal -->
-  <div id="asset-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 id="asset-modal-title" class="text-base font-semibold text-stone-800">Update Balance</h3>
-        <button onclick="closeModal('asset-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="saveAssetForm(event)" class="space-y-3.5 mt-4">
-        <input type="hidden" id="asset-edit-id" />
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Account / Asset Name</label>
-          <input type="text" id="asset-name-input" required placeholder="e.g., Maybank, AmBank, TNG, ASNB, Gold" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Type</label>
-          <select id="asset-type-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-            <option value="Bank / eWallet">Bank / eWallet</option>
-            <option value="Cash">Cash (Wallet / Home)</option>
-            <option value="Fixed Deposit">Fixed Deposit (FD)</option>
-            <option value="Investment / ASNB">Investment / ASNB</option>
-            <option value="Gold / Stocks">Gold / Stocks</option>
-            <option value="Multi-Currency">Multi-Currency</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Current Balance (RM)</label>
-          <input type="number" step="0.01" id="asset-balance-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" id="delete-asset-btn" onclick="deleteCurrentAsset()" class="text-xs text-red-500 hover:underline">Remove Account</button>
-          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl">Save Balance</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 6. Interest / Dividend / Rounding Modal -->
-  <div id="interest-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Interest / Dividend / Rounding</h3>
-        <button onclick="closeModal('interest-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleAddInterestLog(event)" class="space-y-3.5 mt-4">
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Credit / Adjust Account (Optional)</label>
-          <select id="interest-account-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Source / Note</label>
-          <input type="text" id="interest-source-input" required placeholder="e.g., Maybank Interest, ASNB Dividend, Rounding" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Type</label>
-            <select id="interest-type-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-              <option value="Bank Interest">Bank Interest</option>
-              <option value="FD / Dividend">FD / Dividend</option>
-              <option value="Rounding">Rounding (+/-)</option>
-              <option value="Cashback">Cashback / Bonus</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
-            <input type="number" step="0.01" id="interest-amount-input" required placeholder="e.g., 15.20 or -0.05" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('interest-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Save Entry</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 6b. Transfer Between Accounts Modal -->
-  <div id="transfer-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <div class="flex items-center gap-2">
-          <i data-lucide="arrow-left-right" class="w-4 h-4 text-sage-600"></i>
-          <h3 class="text-base font-semibold text-stone-800">Transfer Between Accounts</h3>
-        </div>
-        <button onclick="closeModal('transfer-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="handleTransferSubmit(event)" class="space-y-3.5 mt-4">
-        <p class="text-[11px] text-stone-500 bg-sage-50/70 p-2.5 rounded-xl border border-sage-200/60">
-          Moves money between your own accounts (e.g. Maybank → GrabPay) without counting toward your Monthly Spend.
-        </p>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">From Account</label>
-          <select id="transfer-from-select" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">To Account</label>
-          <select id="transfer-to-select" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
-          <input type="number" step="0.01" min="0.01" id="transfer-amount-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Note (Optional)</label>
-          <input type="text" id="transfer-note-input" placeholder="e.g., GrabPay Wallet top-up" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <label class="flex items-start gap-2 p-2.5 rounded-xl bg-cream border border-sand-200 text-[11px] text-stone-600 cursor-pointer select-none">
-          <input type="checkbox" id="transfer-log-only-input" class="mt-0.5 rounded text-sage-600 focus:ring-sage-500" />
-          <span><strong>Log past transfer only</strong> (adds to This Month's Entries without changing current account balances)</span>
-        </label>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('transfer-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Confirm Transfer</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 7. Settle Payback Modal (Settlement Method credits back selected account) -->
-  <div id="settle-payback-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Mark Payback as Paid</h3>
-        <button onclick="closeModal('settle-payback-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="confirmSettlePayback(event)" class="space-y-3.5 mt-4">
-        <input type="hidden" id="settle-payback-id" />
-        <p id="settle-payback-summary" class="text-xs text-stone-700 bg-amber-50/70 p-3 rounded-xl border border-amber-200/70 font-medium"></p>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Settlement Method</label>
-          <select id="settle-method-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
-            <option value="Bank Transfer">Bank Transfer</option>
-            <option value="TNG eWallet">TNG eWallet</option>
-            <option value="Cash">Cash</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Credit Back Into Account</label>
-          <select id="settle-account-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('settle-payback-modal')" class="px-3.5 py-2 text-xs text-stone-600">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Confirm Paid</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 8. Set Monthly Target Modal -->
-  <div id="budget-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Monthly Soft Spending Target</h3>
-        <button onclick="closeModal('budget-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form onsubmit="saveMonthlyTarget(event)" class="space-y-4 mt-4">
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">Target Personal Spend (RM)</label>
-          <input type="number" step="10" id="budget-target-input" required class="w-full px-3.5 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-        </div>
-        <div class="flex justify-end gap-2">
-          <button type="button" onclick="closeModal('budget-modal')" class="px-4 py-2 text-xs text-stone-600">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-sage-600 text-white text-xs font-medium rounded-xl">Update Target</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 9. Reset & Archive Month Modal -->
-  <div id="reset-month-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Save & Start New Month</h3>
-        <button onclick="closeModal('reset-month-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <p class="text-xs text-stone-600 mt-3 leading-relaxed">
-        This saves a permanent snapshot of <strong id="reset-current-label">December 2026</strong> into your <strong>Past Months</strong> archive and clears active monthly expenses for the new month. Subscriptions, pending paybacks, and account balances stay intact.
-      </p>
-      <div class="mt-4">
-        <label class="block text-xs font-medium text-stone-600 mb-1">Next Month Label</label>
-        <input type="text" id="next-month-label-input" placeholder="e.g., January 2027" class="w-full px-3.5 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
-      </div>
-      <div class="flex justify-end gap-2 mt-5">
-        <button onclick="closeModal('reset-month-modal')" class="px-4 py-2 text-xs text-stone-600">Cancel</button>
-        <button onclick="archiveAndResetMonth()" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl">Archive & Start Month</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 10. Past Months History Modal -->
-  <div id="archive-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-lg w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <h3 class="text-base font-semibold text-stone-800">Past Months Summary Archive</h3>
-        <button onclick="closeModal('archive-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div id="archive-history-list" class="space-y-3 mt-4 max-h-96 overflow-y-auto"></div>
-    </div>
-  </div>
-
-  <!-- 11. Data Backup & Export Modal -->
-  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-6 shadow-xl">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <div class="flex items-center gap-2">
-          <i data-lucide="shield-check" class="w-5 h-5 text-sage-600"></i>
-          <h3 class="text-base font-semibold text-stone-800">Data Backup & Restore</h3>
-        </div>
-        <button onclick="closeModal('backup-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <p class="text-xs text-stone-600 mt-3 leading-relaxed">
-        Download a complete JSON backup or export your finances as a spreadsheet (CSV) anytime.
-      </p>
-
-      <div class="space-y-2.5 mt-4">
-        <button
-          onclick="exportFinancialCSV()"
-          class="w-full flex items-center justify-between p-3.5 rounded-xl border border-sand-200 hover:bg-sage-50/60 transition text-left"
-        >
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-sage-50 text-sage-700 flex items-center justify-center">
-              <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <p class="text-sm font-medium text-stone-800">Export CSV (.CSV)</p>
-              <p class="text-[11px] text-stone-500">Opens in Excel, Apple Numbers & Google Sheets</p>
-            </div>
-          </div>
-          <i data-lucide="download" class="w-4 h-4 text-stone-400"></i>
-        </button>
-
-        <button
-          onclick="exportFullJSON()"
-          class="w-full flex items-center justify-between p-3.5 rounded-xl border border-sand-200 hover:bg-sage-50/60 transition text-left"
-        >
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-terracotta-50 text-terracotta-600 flex items-center justify-center">
-              <i data-lucide="file-json" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <p class="text-sm font-medium text-stone-800">Download Complete Backup (.JSON)</p>
-              <p class="text-[11px] text-stone-500">Includes Tasks, Habits, Scratchpad, Money & Archives</p>
-            </div>
-          </div>
-          <i data-lucide="download" class="w-4 h-4 text-stone-400"></i>
-        </button>
-
-        <label class="w-full flex items-center justify-between p-3.5 rounded-xl border border-dashed border-sand-300 hover:bg-stone-50 transition cursor-pointer">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-stone-100 text-stone-600 flex items-center justify-center">
-              <i data-lucide="upload" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <p class="text-sm font-medium text-stone-800">Restore from Backup (.JSON)</p>
-              <p class="text-[11px] text-stone-500">Import previously saved JSON backup</p>
-            </div>
-          </div>
-          <input type="file" accept=".json" class="hidden" onchange="importFullJSON(event)" />
-        </label>
-      </div>
-    </div>
-  </div>
-
-  <!-- 12. Cloud Sync (Firebase Realtime Sync) Modal -->
-  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-6 shadow-xl my-8">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <div class="flex items-center gap-2">
-          <i data-lucide="cloud" class="w-5 h-5 text-sage-600"></i>
-          <h3 class="text-base font-semibold text-stone-800">Cross-Device Cloud Sync</h3>
-        </div>
-        <button onclick="closeModal('auth-modal')" class="text-stone-400 hover:text-stone-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="space-y-3.5 mt-4 text-xs text-stone-600 leading-relaxed">
-        <div class="p-3.5 rounded-xl bg-sage-50/70 border border-sage-200/70">
-          <p class="font-semibold text-sage-800 mb-1" id="auth-modal-status-title">Session Mode (Local Storage)</p>
-          <p id="auth-modal-status-desc" class="text-stone-600">Paste your personal Firebase config below to sync live across Windows PC, MacBook, iPad, and iPhone.</p>
-          <p id="auth-uid-display" class="mt-1.5 font-mono text-[11px] text-stone-500 break-all"></p>
-        </div>
-
-        <!-- Custom Personal Firebase Config Box -->
-        <div class="p-3.5 rounded-xl bg-white border border-sand-200 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <p class="font-semibold text-stone-800 flex items-center gap-1.5">
-              <i data-lucide="database" class="w-3.5 h-3.5 text-sage-600"></i>
-              <span>Personal Firebase Database</span>
-            </p>
-            <span id="custom-fb-badge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Not Connected</span>
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-medium text-stone-600 mb-1">Shared Sync Room Key (Same on all 4 devices)</label>
-            <input
-              type="text"
-              id="sync-room-key-input"
-              value="jh_life_bridge"
-              placeholder="e.g., jh_life_bridge"
-              class="w-full px-3 py-1.5 text-xs font-mono bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
-            />
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-medium text-stone-600 mb-1">Paste <code class="bg-sand-100 px-1 rounded">firebaseConfig = { ... }</code></label>
-            <textarea
-              id="custom-firebase-input"
-              rows="4"
-              placeholder='const firebaseConfig = {&#10;  apiKey: "AIzaSy...",&#10;  authDomain: "your-app.firebaseapp.com",&#10;  projectId: "your-app",&#10;  ...&#10;};'
-              class="w-full p-2.5 text-[11px] font-mono bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
-            ></textarea>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <button
               type="button"
-              id="disconnect-fb-btn"
-              onclick="disconnectCustomFirebase()"
-              class="hidden px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-medium transition"
+              id="ai-scan-receipt-btn"
+              onclick="scanReceiptWithAI()"
+              class="hidden px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-medium rounded-xl transition flex items-center gap-1.5 shadow-2xs"
             >
-              Disconnect
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>AI Scan Receipt</span>
             </button>
             <button
               type="button"
-              onclick="saveCustomFirebaseConfig()"
-              class="ml-auto px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium transition shadow-2xs"
+              onclick="parseQuickTextLines()"
+              class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition flex items-center gap-2 shadow-2xs"
             >
-              Connect & Sync Now
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              <span>Parse & Review</span>
             </button>
           </div>
         </div>
@@ -1629,6 +949,33 @@
             </button>
           </div>
         </div>
+
+        <!-- Optional Gemini AI Receipt Scanner Key -->
+        <div class="p-3.5 rounded-xl bg-white border border-sand-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="font-semibold text-stone-800 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span>AI Receipt Scanner (Gemini API Key)</span>
+            </p>
+            <span id="gemini-key-badge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sand-100 text-stone-500">Optional</span>
+          </div>
+          <p class="text-[11px] text-stone-500">Saved only in this browser. Get a free key at <span class="font-mono">aistudio.google.com</span>.</p>
+          <div class="flex gap-2">
+            <input
+              type="password"
+              id="gemini-api-key-input"
+              placeholder="Paste AIzaSy... key here"
+              class="flex-1 px-3 py-1.5 text-xs font-mono bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
+            />
+            <button
+              type="button"
+              onclick="saveGeminiApiKey()"
+              class="px-3 py-1.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium transition"
+            >
+              Save
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1648,7 +995,7 @@
     const PIN_STORAGE_KEY = 'life_bridge_pin_v1';
     const FB_CONFIG_KEY = 'life_bridge_fb_config_v1';
     const FB_ROOM_KEY = 'life_bridge_fb_room_v1';
-
+    const GEMINI_API_KEY_STORAGE = 'life_bridge_gemini_key_v1';
     const DEFAULT_CATEGORIES = [
       { id: 'food', name: 'Food & Drinks', icon: 'utensils', tags: ['Lunch', 'Dinner', 'Coffee / Tea', 'Groceries'] },
       { id: 'transport', name: 'Transport & Fuel', icon: 'car', tags: ['Petrol', 'Toll / Parking', 'Grab'] },
@@ -2063,6 +1410,23 @@
       closeModal('subscription-modal');
     };
 
+    window.logSubscriptionToEntries = function (id) {
+      const s = appState.subscriptions.find((x) => x.id === id);
+      if (!s) return;
+      const todayStr = new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
+      appState.transactions.unshift({
+        id: 'tx_' + Date.now() + Math.random().toString(36).slice(2, 5),
+        desc: s.name,
+        amount: Number(s.amount || 0),
+        categoryId: 'bills',
+        subTag: 'Subscriptions',
+        isClaim: false,
+        date: todayStr
+      });
+      saveState();
+      showToast(`Logged "${s.name}" (${fmtRM(s.amount)}) to entries!`, 'success');
+    };
+
     // Edit Transaction Entry
     window.openEditTxModal = function (id) {
       const t = appState.transactions.find((x) => x.id === id);
@@ -2464,15 +1828,26 @@
     };
 
     // Quick Parse & Log Expense Modal
+    let currentReceiptBase64 = '';
+    let currentReceiptMime = 'image/jpeg';
+
     window.handleReceiptImageSelect = function (e) {
       const file = e.target.files?.[0];
       if (!file) return;
+      currentReceiptMime = file.type || 'image/jpeg';
       const reader = new FileReader();
       reader.onload = (ev) => {
-        document.getElementById('receipt-preview-img').src = ev.target.result;
+        const dataUrl = ev.target.result;
+        document.getElementById('receipt-preview-img').src = dataUrl;
         document.getElementById('receipt-file-name').textContent = file.name;
         document.getElementById('receipt-upload-placeholder').classList.add('hidden');
         document.getElementById('receipt-preview-container').classList.remove('hidden');
+        currentReceiptBase64 = String(dataUrl).split(',')[1] || '';
+        const scanBtn = document.getElementById('ai-scan-receipt-btn');
+        if (scanBtn) {
+          scanBtn.classList.remove('hidden');
+          scanBtn.classList.add('flex');
+        }
       };
       reader.readAsDataURL(file);
     };
@@ -2483,77 +1858,101 @@
       document.getElementById('receipt-file-input').value = '';
       document.getElementById('receipt-upload-placeholder').classList.remove('hidden');
       document.getElementById('receipt-preview-container').classList.add('hidden');
+      currentReceiptBase64 = '';
+      const scanBtn = document.getElementById('ai-scan-receipt-btn');
+      if (scanBtn) {
+        scanBtn.classList.add('hidden');
+        scanBtn.classList.remove('flex');
+      }
     };
 
-    window.resetAiModal = function () {
-      document.getElementById('ai-input-step').classList.remove('hidden');
-      document.getElementById('ai-preview-step').classList.add('hidden');
+    window.saveGeminiApiKey = function () {
+      const key = (document.getElementById('gemini-api-key-input')?.value || '').trim();
+      if (!key) {
+        localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+        updateGeminiKeyBadge();
+        showToast('Gemini API key cleared.', 'info');
+        return;
+      }
+      localStorage.setItem(GEMINI_API_KEY_STORAGE, key);
+      updateGeminiKeyBadge();
+      showToast('Gemini API key saved for AI receipt scanning!', 'success');
     };
 
-    window.showManualEntryRow = function () {
-      pendingParsedItems = [{ desc: '', amount: '', categoryId: 'food', subTag: 'Lunch', isClaim: false, accountId: appState.assets[0]?.id || '' }];
-      renderParsedItems();
-      document.getElementById('ai-input-step').classList.add('hidden');
-      document.getElementById('ai-preview-step').classList.remove('hidden');
-    };
-
-    window.addBlankParsedItem = function () {
-      pendingParsedItems.push({ desc: '', amount: '', categoryId: 'food', subTag: 'Lunch', isClaim: false, accountId: '' });
-      renderParsedItems();
-    };
-
-    window.parseQuickTextLines = function () {
-      const text = document.getElementById('ai-quick-text').value.trim();
-      if (!text) return showManualEntryRow();
-      const chunks = text.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean);
-      pendingParsedItems = chunks.map((line) => {
-        const amtMatch = line.match(/(?:rm\s*)?(\d+(?:\.\d{1,2})?)/i);
-        const amount = amtMatch ? parseFloat(amtMatch[1]) : 0;
-        const isClaim = /claim|office|payback|split/i.test(line);
-        const desc = line.replace(/rm\s*\d+(?:\.\d{1,2})?/gi, '').trim() || line;
-        return { desc, amount, categoryId: isClaim ? 'work' : 'food', subTag: '', isClaim, accountId: '' };
-      });
-      renderParsedItems();
-      document.getElementById('ai-input-step').classList.add('hidden');
-      document.getElementById('ai-preview-step').classList.remove('hidden');
-    };
-
-    function renderParsedItems() {
-      const container = document.getElementById('parsed-items-container');
-      if (!container) return;
-      const accOpts = '<option value="">No account deduction</option>' + appState.assets.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
-      container.innerHTML = pendingParsedItems.map((item, idx) => {
-        const catOpts = appState.categories.map((c) => `<option value="${c.id}" ${c.id === item.categoryId ? 'selected' : ''}>${c.name}</option>`).join('');
-        const activeCat = appState.categories.find((c) => c.id === item.categoryId) || appState.categories[0];
-        const tagOpts = '<option value="">-- Sub-Tag (optional) --</option>' +
-          (activeCat?.tags || []).map((t) => `<option value="${t}" ${t === item.subTag ? 'selected' : ''}>${t}</option>`).join('');
-        return `
-        <div class="p-3 rounded-xl bg-cream border border-sand-200 space-y-2 text-xs">
-          <div class="grid grid-cols-3 gap-2">
-            <input type="text" value="${item.desc}" placeholder="Description" onchange="window._updParsed(${idx}, 'desc', this.value)" class="col-span-2 px-2.5 py-1.5 bg-white border border-sand-200 rounded-lg" />
-            <input type="number" step="0.01" value="${item.amount}" placeholder="RM" onchange="window._updParsed(${idx}, 'amount', this.value)" class="px-2.5 py-1.5 bg-white border border-sand-200 rounded-lg" />
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <select onchange="window._updParsed(${idx}, 'categoryId', this.value)" class="px-2 py-1.5 bg-white border border-sand-200 rounded-lg">${catOpts}</select>
-            <select onchange="window._updParsed(${idx}, 'subTag', this.value)" class="px-2 py-1.5 bg-white border border-sand-200 rounded-lg">${tagOpts}</select>
-            <select onchange="window._updParsed(${idx}, 'accountId', this.value)" class="px-2 py-1.5 bg-white border border-sand-200 rounded-lg">${accOpts}</select>
-          </div>
-          <div class="flex items-center justify-between">
-            <label class="inline-flex items-center gap-1.5 text-stone-600 cursor-pointer">
-              <input type="checkbox" ${item.isClaim ? 'checked' : ''} onchange="window._updParsed(${idx}, 'isClaim', this.checked)" />
-              <span>Pending Payback / Claim</span>
-            </label>
-            <button type="button" onclick="window._rmParsed(${idx})" class="text-red-500 hover:underline">Remove</button>
-          </div>
-        </div>
-      `;
-      }).join('');
+    function updateGeminiKeyBadge() {
+      const hasKey = !!localStorage.getItem(GEMINI_API_KEY_STORAGE);
+      const badge = document.getElementById('gemini-key-badge');
+      const inp = document.getElementById('gemini-api-key-input');
+      if (badge) {
+        badge.textContent = hasKey ? 'Ready' : 'Optional';
+        badge.className = hasKey
+          ? 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700'
+          : 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-sand-100 text-stone-500';
+      }
+      if (inp && hasKey && !inp.value) inp.value = localStorage.getItem(GEMINI_API_KEY_STORAGE);
     }
-    window._updParsed = (idx, key, val) => {
-      pendingParsedItems[idx][key] = key === 'amount' ? parseFloat(val) || 0 : val;
-      if (key === 'categoryId') {
-        pendingParsedItems[idx].subTag = '';
+
+    window.scanReceiptWithAI = async function () {
+      if (!currentReceiptBase64) {
+        showToast('Please attach a receipt photo first.', 'error');
+        return;
+      }
+      const apiKey = (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
+      if (!apiKey) {
+        showToast('Add your Gemini API key inside Cloud Sync first.', 'info');
+        openModal('auth-modal');
+        return;
+      }
+      const btn = document.getElementById('ai-scan-receipt-btn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Scanning...</span>';
+      try {
+        const noteText = (document.getElementById('ai-quick-text')?.value || '').trim();
+        const catSummary = appState.categories.map((c) => `${c.id} (${c.name}: ${(c.tags || []).join(', ')})`).join('; ');
+        const prompt = `Read this receipt image and extract separate expense rows as a JSON array.
+If there are discounts, taxes, or delivery fees, split them proportionally across the items so the sum of amounts equals the final total paid.
+User note / split instructions: "${noteText || 'None'}"
+Available categories and sub-tags: ${catSummary}
+Return ONLY valid JSON array of objects with keys: desc (string), amount (number), categoryId (string matching one of the ids above), subTag (string), isClaim (boolean).`;
+
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: currentReceiptMime, data: currentReceiptBase64 } }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        const data = await resp.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const parsed = JSON.parse(rawText);
+        if (!Array.isArray(parsed) || !parsed.length) throw new Error('No items found');
+        pendingParsedItems = parsed.map((item) => ({
+          desc: String(item.desc || 'Item'),
+          amount: Number(item.amount || 0),
+          categoryId: appState.categories.some((c) => c.id === item.categoryId) ? item.categoryId : 'other',
+          subTag: String(item.subTag || ''),
+          isClaim: !!item.isClaim,
+          accountId: appState.assets[0]?.id || ''
+        }));
         renderParsedItems();
+        document.getElementById('ai-input-step').classList.add('hidden');
+        document.getElementById('ai-preview-step').classList.remove('hidden');
+        showToast(`AI split ${pendingParsedItems.length} item(s) from receipt!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not scan receipt. Check your Gemini API key or try again.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
       }
     };
     window._rmParsed = (idx) => { pendingParsedItems.splice(idx, 1); renderParsedItems(); };
@@ -2918,6 +2317,7 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-xs font-semibold text-stone-800 money-value">${fmtRM(s.amount)}</span>
+              <button type="button" onclick="logSubscriptionToEntries('${s.id}')" class="px-2 py-1 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-[10px] font-medium transition" title="Add to This Month's Entries">+ Log</button>
               <button type="button" onclick="openEditSubModal('${s.id}')" class="p-1 text-stone-400 hover:text-sage-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
             </div>
           </div>`).join('') : '<p class="text-xs text-stone-400 italic">No subscriptions added.</p>';
@@ -3297,6 +2697,7 @@
       const rmPinBtn = document.getElementById('remove-pin-btn');
       if (rmPinBtn) rmPinBtn.classList.toggle('hidden', !hasPin);
 
+      updateGeminiKeyBadge();
       updateSyncStatusUI(!!(fbDb && fbUser));
     }
 
