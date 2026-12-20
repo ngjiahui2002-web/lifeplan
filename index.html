@@ -2365,6 +2365,14 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
       }
     };
     window._rmParsed = (idx) => { pendingParsedItems.splice(idx, 1); renderParsedItems(); };
+    window.updateParsedItem = function (idx, field, value) {
+      if (!pendingParsedItems[idx]) return;
+      pendingParsedItems[idx][field] = value;
+      if (field === 'categoryId') {
+        pendingParsedItems[idx].subTag = '';
+        renderParsedItems();
+      }
+    };
 
     window.resetAiModal = function () {
       document.getElementById('ai-input-step')?.classList.remove('hidden');
@@ -2440,17 +2448,17 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
         return `
           <div class="p-3 rounded-xl bg-cream border border-sand-200 space-y-2">
             <div class="flex items-center gap-2">
-              <input type="text" value="${(item.desc || '').replace(/"/g, '&quot;')}" oninput="pendingParsedItems[${idx}].desc = this.value" placeholder="Description (e.g., Lunch, Grab)" class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-sand-200 rounded-lg focus:outline-none focus:border-sage-500" />
-              <input type="number" step="0.01" value="${item.amount}" oninput="pendingParsedItems[${idx}].amount = this.value" placeholder="RM" class="w-24 px-2.5 py-1.5 text-xs bg-white border border-sand-200 rounded-lg focus:outline-none focus:border-sage-500" />
+              <input type="text" value="${(item.desc || '').replace(/"/g, '&quot;')}" oninput="window.updateParsedItem(${idx}, 'desc', this.value)" placeholder="Description (e.g., Lunch, Grab)" class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-sand-200 rounded-lg focus:outline-none focus:border-sage-500" />
+              <input type="number" step="0.01" value="${item.amount}" oninput="window.updateParsedItem(${idx}, 'amount', this.value)" placeholder="RM" class="w-24 px-2.5 py-1.5 text-xs bg-white border border-sand-200 rounded-lg focus:outline-none focus:border-sage-500" />
               <button type="button" onclick="_rmParsed(${idx})" class="p-1 text-stone-400 hover:text-red-500" title="Remove row"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <select onchange="pendingParsedItems[${idx}].categoryId = this.value; pendingParsedItems[${idx}].subTag = ''; renderParsedItems();" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${catOptions}</select>
-              <select onchange="pendingParsedItems[${idx}].subTag = this.value" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${tagOptions}</select>
-              <select onchange="pendingParsedItems[${idx}].accountId = this.value" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${accOptions}</select>
+              <select onchange="window.updateParsedItem(${idx}, 'categoryId', this.value)" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${catOptions}</select>
+              <select onchange="window.updateParsedItem(${idx}, 'subTag', this.value)" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${tagOptions}</select>
+              <select onchange="window.updateParsedItem(${idx}, 'accountId', this.value)" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${accOptions}</select>
             </div>
             <label class="inline-flex items-center gap-1.5 text-[11px] text-amber-700 cursor-pointer">
-              <input type="checkbox" ${item.isClaim ? 'checked' : ''} onchange="pendingParsedItems[${idx}].isClaim = this.checked" class="rounded text-amber-600" />
+              <input type="checkbox" ${item.isClaim ? 'checked' : ''} onchange="window.updateParsedItem(${idx}, 'isClaim', this.checked)" class="rounded text-amber-600" />
               <span>Pending Payback / Work Claim (owed to me)</span>
             </label>
           </div>`;
