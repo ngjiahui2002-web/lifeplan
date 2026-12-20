@@ -1,958 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Life Bridge" />
-  <meta name="theme-color" content="#2D4A3E" />
-  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
-  <link id="pwa-manifest-link" rel="manifest" href="" />
-  <title>Desk & Life Bridge</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-          colors: {
-            cream: '#FAF9F6',
-            sage: {
-              50: '#F2F7F4',
-              100: '#E2ECE6',
-              200: '#C5D9CD',
-              500: '#3D7A5B',
-              600: '#2D5A43',
-              700: '#224533',
-            },
-            terracotta: {
-              50: '#FDF6F3',
-              100: '#FAEAE3',
-              500: '#C86D51',
-              600: '#B0583D',
-            },
-            sand: {
-              100: '#F3F1EC',
-              200: '#E6E2D8',
-              300: '#D5CFC2',
-            }
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    body {
-      background-color: #FAF8F5;
-      color: #1F2937;
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .privacy-blur {
-      filter: blur(6px);
-      user-select: none;
-      transition: filter 0.2s ease;
-    }
-    /* Phone View Simulation Mode on Desktop */
-    body.phone-view-mode {
-      background-color: #EAE7DF;
-    }
-    body.phone-view-mode #app-shell {
-      max-width: 430px;
-      margin: 0 auto;
-      min-height: 100vh;
-      background-color: #FAF8F5;
-      border-left: 1px solid #E6E2D8;
-      border-right: 1px solid #E6E2D8;
-      box-shadow: 0 20px 50px -15px rgba(28, 25, 23, 0.14);
-      padding-bottom: 4.75rem;
-    }
-    body.phone-view-mode .desktop-grid-override {
-      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
-    }
-    body.phone-view-mode .desktop-col-override {
-      grid-column: span 1 / span 1 !important;
-    }
-    body.phone-view-mode .desktop-header-search {
-      order: 3 !important;
-      width: 100% !important;
-    }
-    body.phone-view-mode .hide-in-phone-view {
-      display: none !important;
-    }
-    body.phone-view-mode #mobile-bottom-nav {
-      display: flex !important;
-      max-width: 430px;
-      left: 50%;
-      transform: translateX(-50%);
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #D5CFC2;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #B8B0A0;
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col bg-cream text-stone-800 antialiased">
-
-  <!-- 4-Digit PIN Lock & Setup Overlay (Supports Keyboard 0-9, Numpad, Backspace, Escape + Touch Keypad) -->
-  <div id="pin-lock-overlay" class="hidden fixed inset-0 z-50 bg-[#FAF9F6]/95 backdrop-blur-lg flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl border border-sand-200 max-w-xs w-full p-6 shadow-xl text-center space-y-4">
-      <div class="w-12 h-12 rounded-2xl bg-sage-600 text-white flex items-center justify-center mx-auto shadow-sm">
-        <i data-lucide="lock" class="w-6 h-6"></i>
-      </div>
-      <div>
-        <h2 id="pin-overlay-title" class="text-base font-semibold text-stone-800">Desk & Life Bridge</h2>
-        <p id="pin-overlay-subtitle" class="text-xs text-stone-500 mt-1">Enter your 4-digit PIN to unlock</p>
-        <p class="text-[11px] text-sage-600 font-medium mt-1">Type on keyboard or tap below</p>
-      </div>
-
-      <!-- 4 PIN Dots -->
-      <div class="flex items-center justify-center gap-3.5 py-1.5" id="pin-dots">
-        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all"></span>
-        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all"></span>
-        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all"></span>
-        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all"></span>
-      </div>
-      <p id="pin-error-msg" class="text-[11px] text-red-500 font-medium min-h-[16px]"></p>
-
-      <!-- Touch Keypad -->
-      <div class="grid grid-cols-3 gap-2.5">
-        <button type="button" onclick="pressPinDigit('1')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">1</button>
-        <button type="button" onclick="pressPinDigit('2')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">2</button>
-        <button type="button" onclick="pressPinDigit('3')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">3</button>
-        <button type="button" onclick="pressPinDigit('4')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">4</button>
-        <button type="button" onclick="pressPinDigit('5')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">5</button>
-        <button type="button" onclick="pressPinDigit('6')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">6</button>
-        <button type="button" onclick="pressPinDigit('7')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">7</button>
-        <button type="button" onclick="pressPinDigit('8')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">8</button>
-        <button type="button" onclick="pressPinDigit('9')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">9</button>
-        <button type="button" id="pin-cancel-btn" onclick="cancelPinSetup()" class="py-3 rounded-xl text-xs font-medium text-stone-500 hover:bg-sand-100 transition">Cancel</button>
-        <button type="button" onclick="pressPinDigit('0')" class="py-3 rounded-xl bg-cream hover:bg-sand-100 active:scale-95 text-base font-semibold text-stone-800 transition">0</button>
-        <button type="button" onclick="backspacePinDigit()" class="py-3 rounded-xl text-stone-500 hover:text-stone-800 hover:bg-sand-100 flex items-center justify-center transition" title="Backspace">
-          <i data-lucide="delete" class="w-4 h-4"></i>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- App Shell Wrapper -->
-  <div id="app-shell" class="min-h-screen flex flex-col w-full transition-all duration-300">
-
-    <!-- Toast Notification Banner -->
-    <div id="toast-container" class="fixed bottom-20 sm:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- Top Sticky Header -->
-    <header class="sticky top-0 z-30 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-sand-200">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <!-- Brand / App Title -->
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-sage-600 text-white flex items-center justify-center shadow-sm">
-              <i data-lucide="compass" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <h1 class="text-base sm:text-lg font-semibold tracking-tight text-stone-800 leading-tight">Desk & Life Bridge</h1>
-              <p id="sync-status-text" class="text-[11px] text-stone-500 flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>
-                <span>Session Mode</span>
-              </p>
-            </div>
-          </div>
-
-          <!-- Global Search Bar -->
-          <div class="desktop-header-search order-3 md:order-2 w-full md:w-72 lg:w-96 relative">
-            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input
-              type="text"
-              id="global-search"
-              placeholder="Search tasks, notes, or expenses..."
-              class="w-full pl-9 pr-8 py-2 text-sm bg-white border border-sand-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition placeholder:text-stone-400"
-            />
-            <button
-              id="clear-search-btn"
-              onclick="clearGlobalSearch()"
-              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
-              title="Clear search"
-            >
-              <i data-lucide="x" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-          <!-- Header Action Controls -->
-          <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2">
-            <!-- PWA Install App Button (Appears automatically on Chrome/Edge/Desktop when installable) -->
-            <button
-              id="pwa-install-btn"
-              onclick="triggerPwaInstall()"
-              class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#2D4A3E] hover:bg-[#22392F] text-white transition shadow-2xs"
-              title="Install Desk & Life Bridge as a standalone app"
-            >
-              <i data-lucide="download-cloud" class="w-4 h-4"></i>
-              <span>Install App</span>
-            </button>
-
-            <!-- Phone / Desktop View Switcher -->
-            <button
-              id="view-mode-toggle-btn"
-              onclick="togglePhoneViewMode()"
-              class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition shadow-2xs bg-white border-sand-200 text-stone-700 hover:bg-sand-100"
-              title="Switch between Desktop and Phone preview frame"
-            >
-              <i id="view-mode-icon" data-lucide="smartphone" class="w-4 h-4 text-stone-600"></i>
-              <span id="view-mode-label">Phone View</span>
-            </button>
-
-            <!-- Office Privacy Blur Toggle -->
-            <button
-              id="privacy-toggle-btn"
-              onclick="togglePrivacyMode()"
-              class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium border transition shadow-2xs bg-white border-sand-200 text-stone-700 hover:bg-sand-100"
-              title="Blur personal & financial info at office desk"
-            >
-              <i id="privacy-icon" data-lucide="eye" class="w-4 h-4 text-sage-600"></i>
-              <span id="privacy-label" class="hide-in-phone-view hidden sm:inline">Office Blur: Off</span>
-            </button>
-
-            <!-- 4-Digit PIN Lock Trigger -->
-            <button
-              id="pin-header-btn"
-              onclick="handlePinHeaderClick()"
-              class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-white border border-sand-200 text-stone-700 hover:bg-sand-100 transition shadow-2xs"
-              title="Set or lock with 4-digit PIN"
-            >
-              <i id="pin-header-icon" data-lucide="lock" class="w-4 h-4 text-stone-600"></i>
-              <span id="pin-header-label" class="hide-in-phone-view hidden sm:inline">Set PIN</span>
-            </button>
-
-            <!-- Data Backup & Export Modal Trigger -->
-            <button
-              onclick="openModal('backup-modal')"
-              class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-white border border-sand-200 text-stone-700 hover:bg-sand-100 transition shadow-2xs"
-              title="Export CSV / JSON Backup"
-            >
-              <i data-lucide="download" class="w-4 h-4 text-stone-600"></i>
-              <span class="hide-in-phone-view hidden sm:inline">Backup</span>
-            </button>
-
-            <!-- Account / Cloud Sync Status -->
-            <button
-              id="auth-btn"
-              onclick="openModal('auth-modal')"
-              class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium bg-sage-50 border border-sage-200 text-sage-700 hover:bg-sage-100 transition"
-              title="Cloud Sync Settings"
-            >
-              <i data-lucide="cloud" class="w-4 h-4"></i>
-              <span id="auth-btn-label" class="hide-in-phone-view hidden sm:inline">Cloud Sync</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Desktop Navigation Tabs -->
-        <nav id="desktop-top-nav" class="hide-in-phone-view hidden sm:flex items-center gap-1.5 mt-3 pt-2.5 border-t border-sand-200/70 overflow-x-auto">
-          <button
-            onclick="switchTab('tasks')"
-            id="tab-btn-tasks"
-            class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap bg-stone-800 text-white shadow-2xs"
-          >
-            <i data-lucide="check-square" class="w-4 h-4"></i>
-            <span>Daily Tasks</span>
-            <span id="badge-tasks" class="text-[11px] px-1.5 py-0.5 rounded-full bg-white/20 text-white">0</span>
-          </button>
-
-          <button
-            onclick="switchTab('scratchpad')"
-            id="tab-btn-scratchpad"
-            class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap text-stone-600 hover:bg-sand-100"
-          >
-            <i data-lucide="sticky-note" class="w-4 h-4"></i>
-            <span>Quick Scratchpad</span>
-            <span id="badge-notes" class="text-[11px] px-1.5 py-0.5 rounded-full bg-sand-200 text-stone-600">0</span>
-          </button>
-
-          <button
-            onclick="switchTab('money')"
-            id="tab-btn-money"
-            class="tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap text-stone-600 hover:bg-sand-100"
-          >
-            <i data-lucide="wallet" class="w-4 h-4"></i>
-            <span>Money Snapshot</span>
-          </button>
-        </nav>
-      </div>
-    </header>
-
-    <!-- Sample Data Notice Banner -->
-    <div id="sample-banner" class="hidden bg-terracotta-50 border-b border-terracotta-100 px-4 py-2 text-xs text-stone-700">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <i data-lucide="sparkles" class="w-4 h-4 text-terracotta-500 shrink-0"></i>
-          <span>Starter sample data is loaded so you can test search, Office Blur, and Money Snapshot right away.</span>
-        </div>
-        <button
-          onclick="clearSampleData()"
-          class="px-2.5 py-1 rounded-lg bg-white border border-terracotta-200 text-terracotta-600 font-medium hover:bg-terracotta-100 transition"
-        >
-          Clear Sample Data
-        </button>
-      </div>
-    </div>
-
-    <!-- Main Content Container -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 pb-24 sm:pb-8">
-
-      <!-- ========================================== -->
-      <!-- TAB 1: DAILY TASKS                         -->
-      <!-- ========================================== -->
-      <section id="view-tasks" class="space-y-6">
-        <!-- Quick Add Task Bar -->
-        <div class="bg-white rounded-2xl border border-sand-200 p-4 shadow-2xs">
-          <form id="add-task-form" onsubmit="handleAddTask(event)" class="flex flex-col sm:flex-row gap-3">
-            <input
-              type="text"
-              id="new-task-input"
-              required
-              placeholder="Add a task (e.g., Follow up admissions inquiry, or Pick up parcel)..."
-              class="flex-1 px-3.5 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500"
-            />
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-              <select
-                id="new-task-context"
-                class="px-3 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl text-stone-700 focus:outline-none focus:border-sage-500"
-              >
-                <option value="Work">🏢 Work</option>
-                <option value="Personal">🏡 Personal</option>
-              </select>
-
-              <select
-                id="new-task-horizon"
-                class="px-3 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl text-stone-700 focus:outline-none focus:border-sage-500"
-              >
-                <option value="Today">☀️ Today</option>
-                <option value="Later">🌤️ Later</option>
-              </select>
-
-              <button
-                type="submit"
-                class="w-full sm:w-auto px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition flex items-center justify-center gap-1.5 shadow-2xs"
-              >
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>Add</span>
-              </button>
-            </div>
-          </form>
-
-          <!-- Anti-Guilt Toolbar -->
-          <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-sand-100 text-xs text-stone-500">
-            <div class="flex items-center gap-2">
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sage-50 text-sage-700 font-medium">
-                Anti-Guilt Mode
-              </span>
-              <span>No overdue warnings—park things in "Later" anytime.</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <button
-                onclick="moveUnfinishedToLater()"
-                class="px-2.5 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-700 font-medium transition flex items-center gap-1"
-                title="Move unfinished Today tasks to Later"
-              >
-                <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i>
-                <span>Park Unfinished to Later</span>
-              </button>
-              <button
-                onclick="clearCompletedTasks()"
-                class="px-2.5 py-1.5 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-stone-700 transition"
-              >
-                Clear Done
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Two Columns: WORK vs PERSONAL -->
-        <div class="desktop-grid-override grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- WORK COLUMN -->
-          <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs flex flex-col">
-            <div class="flex items-center justify-between mb-4">
-              <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-xl bg-sage-50 text-sage-700 flex items-center justify-center">
-                  <i data-lucide="briefcase" class="w-4 h-4"></i>
-                </span>
-                <div>
-                  <h2 class="text-base font-semibold text-stone-800">Work & Office</h2>
-                  <p class="text-xs text-stone-500">Admissions, outreach & desk priorities</p>
-                </div>
-              </div>
-              <span id="work-count" class="text-xs font-medium px-2.5 py-1 rounded-full bg-sage-50 text-sage-700">0 active</span>
-            </div>
-
-            <!-- Today Sub-section -->
-            <div class="mb-5">
-              <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5 flex items-center gap-1.5">
-                <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i>
-                <span>TODAY</span>
-              </h3>
-              <div id="work-today-list" class="space-y-2"></div>
-            </div>
-
-            <!-- Later Sub-section -->
-            <div class="pt-4 border-t border-sand-100">
-              <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5 flex items-center gap-1.5">
-                <i data-lucide="clock" class="w-3.5 h-3.5 text-stone-400"></i>
-                <span>LATER (PARKING LOT)</span>
-              </h3>
-              <div id="work-later-list" class="space-y-2"></div>
-            </div>
-          </div>
-
-          <!-- PERSONAL COLUMN + WEEKLY HABIT BUBBLES -->
-          <div id="personal-tasks-card" class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs flex flex-col transition space-y-6">
-            <div>
-              <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2">
-                  <span class="w-8 h-8 rounded-xl bg-terracotta-50 text-terracotta-600 flex items-center justify-center">
-                    <i data-lucide="home" class="w-4 h-4"></i>
-                  </span>
-                  <div>
-                    <h2 class="text-base font-semibold text-stone-800">Personal & Errands</h2>
-                    <p class="text-xs text-stone-500">Quick reminders captured during the day</p>
-                  </div>
-                </div>
-                <span id="personal-count" class="text-xs font-medium px-2.5 py-1 rounded-full bg-terracotta-50 text-terracotta-600">0 active</span>
-              </div>
-
-              <!-- Privacy Mask Wrapper -->
-              <div id="personal-tasks-content" class="flex-1 flex flex-col space-y-5">
-                <!-- Today Sub-section -->
-                <div>
-                  <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5 flex items-center gap-1.5">
-                    <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i>
-                    <span>TODAY</span>
-                  </h3>
-                  <div id="personal-today-list" class="space-y-2"></div>
-                </div>
-
-                <!-- Later Sub-section -->
-                <div class="pt-4 border-t border-sand-100">
-                  <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2.5 flex items-center gap-1.5">
-                    <i data-lucide="clock" class="w-3.5 h-3.5 text-stone-400"></i>
-                    <span>LATER (PARKING LOT)</span>
-                  </h3>
-                  <div id="personal-later-list" class="space-y-2"></div>
-                </div>
-
-                <!-- Weekly Habit Bubbles (No-Streak) -->
-                <div class="pt-4 border-t border-sand-200">
-                  <div class="flex items-center justify-between mb-3">
-                    <div>
-                      <h3 class="text-xs font-semibold uppercase tracking-wider text-sage-700 flex items-center gap-1.5">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sage-600"></i>
-                        <span>WEEKLY HABIT BUBBLES (NO-STREAK)</span>
-                      </h3>
-                      <p class="text-[11px] text-stone-400 mt-0.5">Tap bubbles whenever you do it—no daily pressure.</p>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                      <button
-                        onclick="resetWeeklyHabits()"
-                        class="px-2 py-1 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-600 text-[11px] font-medium transition"
-                        title="Clear bubbles for a new week"
-                      >
-                        Reset Week
-                      </button>
-                      <button
-                        onclick="openModal('habit-modal')"
-                        class="px-2 py-1 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-[11px] font-medium transition"
-                      >
-                        + Habit
-                      </button>
-                    </div>
-                  </div>
-                  <div id="weekly-habits-list" class="space-y-2.5"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========================================== -->
-      <!-- TAB 2: QUICK SCRATCHPAD                    -->
-      <!-- ========================================== -->
-      <section id="view-scratchpad" class="hidden space-y-6">
-        <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-sm font-semibold text-stone-800 flex items-center gap-2">
-              <i data-lucide="pen-line" class="w-4 h-4 text-sage-600"></i>
-              <span>Quick Brain-Dump & Cross-Device Clipboard</span>
-            </h2>
-            <div class="flex flex-wrap items-center gap-1.5" id="note-filter-pills">
-              <button onclick="setNoteTagFilter('All')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-800 text-white">All</button>
-              <button onclick="setNoteTagFilter('Work')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200">Work</button>
-              <button onclick="setNoteTagFilter('Personal')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200">Personal</button>
-              <button onclick="setNoteTagFilter('Link')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200">Link</button>
-              <button onclick="setNoteTagFilter('Idea')" class="note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200">Idea</button>
-            </div>
-          </div>
-
-          <form onsubmit="handleAddNote(event)" class="space-y-3">
-            <div class="flex flex-col sm:flex-row gap-2.5">
-              <input
-                type="text"
-                id="note-title-input"
-                placeholder="Title (optional)..."
-                class="flex-1 px-3.5 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
-              />
-              <select
-                id="note-tag-input"
-                class="px-3.5 py-2 text-sm bg-cream border border-sand-200 rounded-xl text-stone-700 focus:outline-none focus:border-sage-500"
-              >
-                <option value="Work">🏢 Work</option>
-                <option value="Personal">🏡 Personal</option>
-                <option value="Link">🔗 Link / Reference</option>
-                <option value="Idea">💡 Idea</option>
-              </select>
-              <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream border border-sand-200 text-xs text-stone-600 cursor-pointer select-none">
-                <input type="checkbox" id="note-pinned-input" class="rounded text-sage-600 focus:ring-sage-500" />
-                <span>Pin to top</span>
-              </label>
-            </div>
-            <textarea
-              id="note-body-input"
-              rows="3"
-              required
-              placeholder="Paste a link, tracking number, draft message, or quick reminder..."
-              class="w-full px-3.5 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500"
-            ></textarea>
-            <div class="flex justify-end">
-              <button
-                type="submit"
-                class="px-5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition flex items-center gap-1.5 shadow-2xs"
-              >
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>Save Note</span>
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div id="scratchpad-notes-wrapper">
-          <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        </div>
-      </section>
-
-      <!-- ========================================== -->
-      <!-- TAB 3: MONEY SNAPSHOT (RM / MYR)           -->
-      <!-- ========================================== -->
-      <section id="view-money" class="hidden space-y-6">
-
-        <!-- Top Action Bar -->
-        <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 id="current-month-heading" class="text-lg font-semibold text-stone-800">December 2026 Snapshot</h2>
-                <span class="text-xs px-2 py-0.5 rounded-full bg-sage-50 text-sage-700 font-medium">MYR (RM)</span>
-              </div>
-              <p class="text-xs text-stone-500 mt-0.5">Two-level category tracking, subscriptions, payback claims & assets overview.</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <button
-                onclick="openModal('ai-log-modal')"
-                class="px-4 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-medium flex items-center gap-2 shadow-2xs transition"
-              >
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <span>+ Log Expense / Snap Receipt</span>
-              </button>
-
-              <button
-                onclick="openModal('archive-modal')"
-                class="px-3.5 py-2.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
-              >
-                <i data-lucide="history" class="w-4 h-4"></i>
-                <span>Past Months</span>
-              </button>
-
-              <button
-                onclick="openModal('reset-month-modal')"
-                class="px-3.5 py-2.5 rounded-xl border border-sand-200 hover:bg-stone-50 text-stone-600 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
-                title="Archive this month and start fresh"
-              >
-                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-                <span>New Month</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Summary Metric Cards (3 Columns) -->
-        <div class="desktop-grid-override grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- Card 1: Monthly Soft Spending Target -->
-          <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-medium text-stone-500">Monthly Soft Spending Target</span>
-              <button onclick="openModal('budget-modal')" class="text-xs text-sage-600 hover:underline font-medium">Set Target</button>
-            </div>
-            <div class="flex items-baseline gap-2">
-              <span id="metric-true-spend" class="text-2xl font-bold text-stone-800 money-value">RM 0.00</span>
-              <span id="metric-budget-target" class="text-xs text-stone-400 money-value">/ RM 2,500.00</span>
-            </div>
-            <div class="w-full h-2 bg-sand-100 rounded-full mt-3 overflow-hidden">
-              <div id="budget-progress-bar" class="h-full bg-sage-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-            <p class="text-[11px] text-stone-400 mt-2">Personal spend this month (excludes pending paybacks).</p>
-          </div>
-
-          <!-- Card 2: Pending Payback (Owed to Me) -->
-          <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-medium text-stone-500">Pending Payback (Owed to Me)</span>
-              <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                <i data-lucide="hand-coins" class="w-4 h-4"></i>
-              </span>
-            </div>
-            <div class="flex items-baseline gap-2">
-              <span id="metric-pending-payback" class="text-2xl font-bold text-amber-700 money-value">RM 0.00</span>
-              <span id="metric-pending-count" class="text-xs text-stone-500">0 items</span>
-            </div>
-            <p class="text-[11px] text-stone-400 mt-3">Upfront work claims & split bills waiting for transfer.</p>
-          </div>
-
-          <!-- Card 3: Net Worth / Total Liquid & Assets -->
-          <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-medium text-stone-500">Total Liquid & Assets</span>
-              <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  id="assets-blur-btn"
-                  onclick="toggleAssetsBlur()"
-                  class="w-7 h-7 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-600 flex items-center justify-center transition"
-                  title="Blur or show Total Liquid & Assets"
-                >
-                  <i id="assets-blur-icon" data-lucide="eye" class="w-4 h-4"></i>
-                </button>
-                <span class="w-7 h-7 rounded-lg bg-sage-50 text-sage-600 flex items-center justify-center">
-                  <i data-lucide="landmark" class="w-4 h-4"></i>
-                </span>
-              </div>
-            </div>
-            <div id="total-assets-values">
-              <div class="flex items-baseline gap-2">
-                <span id="metric-total-assets" class="text-2xl font-bold text-sage-700 money-value">RM 0.00</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500 mt-2.5 pt-2 border-t border-sand-100">
-                <span>Liquid & Cash: <strong id="metric-bank-total" class="text-stone-700 money-value">RM 0.00</strong></span>
-                <span>Invest & FD: <strong id="metric-invest-total" class="text-stone-700 money-value">RM 0.00</strong></span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Two-Column Money Snapshot Body -->
-        <div class="desktop-grid-override grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <!-- Left Column (7 cols): Categories & Monthly Entries -->
-          <div class="desktop-col-override lg:col-span-7 space-y-6">
-            <!-- Spending by Category & Sub-Tags -->
-            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <div>
-                  <h3 class="text-sm font-semibold text-stone-800">Spending by Category & Sub-Tags</h3>
-                  <p class="text-[11px] text-stone-400">Tap any category to expand sub-tags</p>
-                </div>
-                <button
-                  type="button"
-                  onclick="openModal('custom-tag-modal')"
-                  class="px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
-                >
-                  + Add Sub-Tag
-                </button>
-              </div>
-              <div id="category-breakdown-list" class="space-y-2"></div>
-            </div>
-
-            <!-- This Month's Entries -->
-            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <h3 class="text-sm font-semibold text-stone-800">This Month's Entries</h3>
-                <button
-                  type="button"
-                  onclick="openModal('ai-log-modal')"
-                  class="text-xs text-sage-600 hover:underline font-medium"
-                >
-                  + Add Entry
-                </button>
-              </div>
-              <div id="transactions-list" class="divide-y divide-sand-100"></div>
-            </div>
-          </div>
-
-          <!-- Right Column (5 cols): Subscriptions, Paybacks, Banks & Assets -->
-          <div class="desktop-col-override lg:col-span-5 space-y-6">
-            <!-- Subscriptions Baseline -->
-            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <div>
-                  <h3 class="text-sm font-semibold text-stone-800">Subscriptions Baseline</h3>
-                  <p id="subs-monthly-baseline" class="text-[11px] text-stone-400 money-value">RM 0.00/mo</p>
-                </div>
-                <button
-                  type="button"
-                  onclick="document.getElementById('sub-edit-id').value=''; openModal('subscription-modal')"
-                  class="px-2.5 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs font-medium transition"
-                >
-                  + Add
-                </button>
-              </div>
-              <div id="subscriptions-list" class="space-y-2"></div>
-            </div>
-
-            <!-- Pending Paybacks -->
-            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs">
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <h3 class="text-sm font-semibold text-stone-800">Pending Payback Claims</h3>
-                <button
-                  type="button"
-                  onclick="openManualPaybackModal()"
-                  class="text-xs text-amber-700 hover:underline font-medium"
-                >
-                  + Add Claim
-                </button>
-              </div>
-              <div id="pending-payback-list" class="space-y-2"></div>
-              <button type="button" onclick="toggleSettledPaybacks()" class="mt-2 text-[11px] text-stone-400 hover:text-stone-600">
-                Toggle settled history
-              </button>
-              <div id="settled-payback-list" class="hidden mt-2 space-y-1.5 pt-2 border-t border-sand-100"></div>
-            </div>
-
-            <!-- Banks, Savings, Cash & Investments -->
-            <div class="bg-white rounded-2xl border border-sand-200 p-5 shadow-2xs space-y-4">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <h3 class="text-sm font-semibold text-stone-800">Banks, Savings, Cash & Investments</h3>
-                  <p class="text-[11px] text-stone-400">Tap any account to update balance</p>
-                </div>
-                <button
-                  type="button"
-                  onclick="toggleAssetsBlur()"
-                  class="w-7 h-7 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-600 flex items-center justify-center transition shrink-0"
-                  title="Blur or show all bank & asset balances"
-                >
-                  <i id="banks-blur-icon" data-lucide="eye" class="w-4 h-4"></i>
-                </button>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onclick="openModal('transfer-modal')"
-                  class="px-3 py-1.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs font-medium flex items-center gap-1 transition"
-                >
-                  <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
-                  <span>Transfer</span>
-                </button>
-                <button
-                  type="button"
-                  onclick="openModal('interest-modal')"
-                  class="flex-1 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-medium transition text-center"
-                >
-                  + Interest / Dividend / Rounding
-                </button>
-                <button
-                  type="button"
-                  onclick="openAddAssetModal()"
-                  class="px-3 py-1.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
-                >
-                  + Add Account
-                </button>
-              </div>
-
-              <div class="grid grid-cols-2 gap-3 p-3 rounded-xl bg-sage-50/50 border border-sage-100 text-[11px]">
-                <div>
-                  <p class="uppercase tracking-wider text-stone-400 text-[10px]">Banks, eWallet & Cash</p>
-                  <p id="card-bank-subtotal" class="text-sm font-bold text-stone-800 money-value assets-blur-target">RM 0.00</p>
-                </div>
-                <div>
-                  <p class="uppercase tracking-wider text-stone-400 text-[10px]">FD, ASNB, Gold & Stocks</p>
-                  <p id="card-invest-subtotal" class="text-sm font-bold text-stone-800 money-value assets-blur-target">RM 0.00</p>
-                </div>
-              </div>
-
-              <div id="assets-grid" class="grid grid-cols-2 gap-2.5 assets-blur-target"></div>
-
-              <div class="pt-3 border-t border-sand-100 space-y-2">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="text-stone-500">Interest, Dividends & Rounding</span>
-                  <span id="metric-interest-total" class="font-semibold text-stone-800 money-value assets-blur-target">+RM 0.00</span>
-                </div>
-                <div id="interest-logs-list" class="space-y-1 assets-blur-target"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- Mobile & Phone-View Bottom Navigation Bar -->
-    <nav id="mobile-bottom-nav" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-sand-200 px-3 py-2 flex items-center justify-around shadow-lg">
-      <button
-        onclick="switchTab('tasks')"
-        id="mob-tab-btn-tasks"
-        class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-sage-700 font-semibold transition"
-      >
-        <div class="relative">
-          <i data-lucide="check-square" class="w-5 h-5"></i>
-          <span id="mob-badge-tasks" class="absolute -top-1.5 -right-2.5 text-[10px] px-1 rounded-full bg-sage-600 text-white font-bold">0</span>
-        </div>
-        <span class="text-[11px] mt-0.5">Tasks</span>
-      </button>
-
-      <button
-        onclick="switchTab('scratchpad')"
-        id="mob-tab-btn-scratchpad"
-        class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-stone-500 transition"
-      >
-        <i data-lucide="sticky-note" class="w-5 h-5"></i>
-        <span class="text-[11px] mt-0.5">Notes</span>
-      </button>
-
-      <button
-        onclick="switchTab('money')"
-        id="mob-tab-btn-money"
-        class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-stone-500 transition"
-      >
-        <i data-lucide="wallet" class="w-5 h-5"></i>
-        <span class="text-[11px] mt-0.5">Money</span>
-      </button>
-    </nav>
-
-  </div><!-- End App Shell -->
-
-  <!-- ========================================== -->
-  <!-- MODALS                                     -->
-  <!-- ========================================== -->
-
-  <!-- 1. Log Expense / Snap Receipt Modal -->
-  <div id="ai-log-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl border border-sand-200 max-w-lg w-full p-6 shadow-xl my-8">
-      <div class="flex items-center justify-between pb-3 border-b border-sand-100">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-sage-50 text-sage-600 flex items-center justify-center">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h3 class="text-base font-semibold text-stone-800">Log Expense or Snap Receipt</h3>
-            <p class="text-xs text-stone-500">Quick-parse receipt text or enter manually with account deduction</p>
-          </div>
-        </div>
-        <button onclick="closeModal('ai-log-modal')" class="text-stone-400 hover:text-stone-600 p-1">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <!-- Step 1: Quick Text / Receipt Input -->
-      <div id="ai-input-step" class="space-y-4 mt-4">
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1.5">1. Optional Receipt Photo Preview</label>
-          <label class="flex flex-col items-center justify-center border-2 border-dashed border-sand-300 hover:border-sage-500 rounded-xl p-3.5 cursor-pointer bg-cream/60 transition">
-            <input type="file" id="receipt-file-input" accept="image/*" class="hidden" onchange="handleReceiptImageSelect(event)" />
-            <div id="receipt-upload-placeholder" class="text-center">
-              <i data-lucide="camera" class="w-5 h-5 text-sage-600 mx-auto mb-1"></i>
-              <p class="text-xs font-medium text-stone-700">Tap to attach receipt photo while typing details below</p>
-            </div>
-            <div id="receipt-preview-container" class="hidden w-full flex items-center justify-between gap-3">
-              <img id="receipt-preview-img" src="" alt="Receipt preview" class="h-14 w-14 object-cover rounded-lg border border-sand-200" />
-              <div class="flex-1 text-left">
-                <p id="receipt-file-name" class="text-xs font-medium text-stone-700 truncate">receipt.jpg</p>
-                <p class="text-[11px] text-sage-600">Attached for reference</p>
-              </div>
-              <button type="button" onclick="clearReceiptImage(event)" class="text-xs text-red-500 hover:underline px-2 py-1">Remove</button>
-            </div>
-          </label>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1.5">2. Quick Paste / Type Items (Auto-splits comma-separated lines)</label>
-          <textarea
-            id="ai-quick-text"
-            rows="3"
-            placeholder="Examples:&#10;• Tealive RM 14.50, Giant groceries RM 42.00&#10;• Team lunch RM 96 office claim&#10;• Petronas petrol RM 60"
-            class="w-full px-3.5 py-2.5 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500"
-          ></textarea>
-        </div>
-
-        <div class="flex items-center justify-between pt-2 gap-2">
-          <button
-            type="button"
-            onclick="showManualEntryRow()"
-            class="text-xs text-sage-700 font-medium hover:underline"
-          >
-            Enter manually →
-          </button>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              id="ai-scan-receipt-btn"
-              onclick="scanReceiptWithAI()"
-              class="hidden px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-medium rounded-xl transition flex items-center gap-1.5 shadow-2xs"
-            >
-              <i data-lucide="sparkles" class="w-4 h-4"></i>
-              <span>AI Scan Receipt</span>
-            </button>
-            <button
-              type="button"
-              onclick="parseQuickTextLines()"
-              class="px-5 py-2.5 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition flex items-center gap-2 shadow-2xs"
-            >
-              <i data-lucide="wand-2" class="w-4 h-4"></i>
-              <span>Parse & Review</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Step 2: Review & Confirm Expense Rows -->
-      <div id="ai-preview-step" class="hidden space-y-4 mt-4">
-        <div class="flex items-center justify-between">
-          <p class="text-xs font-medium text-stone-600">Review items, category, and account to deduct:</p>
-          <button
-            type="button"
-            onclick="addBlankParsedRow()"
-            class="text-xs text-sage-700 font-medium hover:underline"
-          >
-            + Add Row
-          </button>
-        </div>
-        <div id="ai-parsed-rows" class="space-y-3 max-h-72 overflow-y-auto pr-1"></div>
-        <div class="flex items-center justify-between pt-3 border-t border-sand-100 gap-2">
-          <button
-            type="button"
-            onclick="resetAiModal()"
-            class="px-3.5 py-2 rounded-xl text-xs font-medium text-stone-600 hover:bg-sand-100 transition"
-          >
-            ← Back
-          </button>
+<!-- ... existing code ... -->
           <button
             type="button"
             onclick="saveConfirmedTransactions()"
@@ -966,1049 +12,445 @@
     </div>
   </div>
 
+  <!-- 2. Add / Edit Account & Asset Modal -->
+  <div id="asset-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 id="asset-modal-title" class="text-base font-semibold text-stone-800">Add Account / Asset</h3>
+        <button type="button" onclick="closeModal('asset-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveAssetForm(event)" class="space-y-3">
+        <input type="hidden" id="asset-edit-id" value="" />
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Account Name</label>
+          <input type="text" id="asset-name-input" required placeholder="e.g., Maybank, TNG eWallet" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Type</label>
+          <select id="asset-type-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500">
+            <option value="Bank / eWallet">Bank / eWallet</option>
+            <option value="Cash">Cash</option>
+            <option value="Multi-Currency">Multi-Currency</option>
+            <option value="Fixed Deposit">Fixed Deposit</option>
+            <option value="ASNB / Unit Trust">ASNB / Unit Trust</option>
+            <option value="Gold / Stocks">Gold / Stocks</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Current Balance (RM)</label>
+          <input type="number" step="0.01" id="asset-balance-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="delete-asset-btn" onclick="deleteCurrentAsset()" class="hidden px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="ml-auto px-5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition">Save Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Transfer Between Accounts Modal -->
+  <div id="transfer-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Transfer Between Accounts</h3>
+        <button type="button" onclick="closeModal('transfer-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleTransferSubmit(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">From Account</label>
+          <select id="transfer-from-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">To Account</label>
+          <select id="transfer-to-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
+          <input type="number" step="0.01" id="transfer-amount-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Note (optional)</label>
+          <input type="text" id="transfer-note-input" placeholder="e.g., GrabPay top-up" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+          <input type="checkbox" id="transfer-log-only-input" class="rounded text-sage-600" />
+          <span>Log past transfer only (no balance change)</span>
+        </label>
+        <div class="flex justify-end pt-2">
+          <button type="submit" class="px-5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition">Confirm Transfer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Interest / Dividend / Rounding Modal -->
+  <div id="interest-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Interest / Dividend / Rounding</h3>
+        <button type="button" onclick="closeModal('interest-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleAddInterestLog(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Account (optional balance update)</label>
+          <select id="interest-account-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Source</label>
+          <input type="text" id="interest-source-input" required placeholder="e.g., AmBank FD, TNG GO+" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Type</label>
+          <select id="interest-type-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+            <option value="Interest">Interest</option>
+            <option value="Dividend">Dividend</option>
+            <option value="Rounding">Rounding</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">Amount (RM)</label>
+          <input type="number" step="0.01" id="interest-amount-input" required placeholder="0.00" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="flex justify-end pt-2">
+          <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-xl transition">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Cloud Sync & PIN Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-md w-full p-6 shadow-xl space-y-4 my-8">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-sage-600"></i>
+          <h3 class="text-base font-semibold text-stone-800">Cross-Device Cloud Sync</h3>
+        </div>
+        <button type="button" onclick="closeModal('auth-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-3.5 rounded-xl bg-sage-50/70 border border-sage-200/70">
+        <p id="auth-modal-status-title" class="text-xs font-semibold text-stone-800">Session Mode (Local Storage)</p>
+        <p id="auth-modal-status-desc" class="text-[11px] text-stone-600 mt-1">Paste your personal Firebase config below to sync live across all your devices.</p>
+        <p id="auth-uid-display" class="text-[10px] text-stone-400 mt-1 font-mono"></p>
+      </div>
+      <div class="p-4 rounded-xl border border-sand-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-stone-700">Personal Firebase Database</span>
+          <span id="custom-fb-badge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Not Connected</span>
+        </div>
+        <div>
+          <label class="block text-[11px] text-stone-500 mb-1">Shared Sync Room Key</label>
+          <input type="text" id="sync-room-key-input" placeholder="jh_life_bridge" class="w-full px-3 py-2 text-xs bg-cream border border-sand-200 rounded-xl font-mono" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-stone-500 mb-1">Paste firebaseConfig = { ... }</label>
+          <textarea id="custom-firebase-input" rows="4" placeholder='const firebaseConfig = { apiKey: "...", projectId: "..." };' class="w-full px-3 py-2 text-xs bg-cream border border-sand-200 rounded-xl font-mono"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" id="disconnect-fb-btn" onclick="disconnectCustomFirebase()" class="hidden px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Disconnect</button>
+          <button type="button" onclick="saveCustomFirebaseConfig()" class="px-4 py-2 bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium rounded-xl transition">Connect & Sync Now</button>
+        </div>
+      </div>
+      <div class="p-3.5 rounded-xl border border-sand-200 flex items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-semibold text-stone-700">4-Digit App PIN Lock</p>
+          <p class="text-[11px] text-stone-400">Supports keyboard typing or touch keypad.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="remove-pin-btn" onclick="removeAppPin()" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] text-red-600 hover:bg-red-50">Remove</button>
+          <button type="button" onclick="openPinSetup()" class="px-3 py-1.5 rounded-lg border border-sand-200 text-xs font-medium text-stone-700 hover:bg-sand-100">Set / Change</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Backup & Export Modal -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Backup & Export</h3>
+        <button type="button" onclick="closeModal('backup-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-2.5">
+        <button type="button" onclick="exportFullJSON()" class="w-full px-4 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition">Download Full JSON Backup</button>
+        <button type="button" onclick="exportFinancialCSV()" class="w-full px-4 py-2.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-stone-700 text-sm font-medium transition">Export Money Snapshot CSV</button>
+        <label class="block w-full px-4 py-2.5 rounded-xl border border-sand-200 hover:bg-cream text-stone-700 text-sm font-medium text-center cursor-pointer transition">
+          Restore from JSON Backup
+          <input type="file" accept=".json" onchange="importFullJSON(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Subscription Modal -->
+  <div id="subscription-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 id="sub-modal-title" class="text-base font-semibold text-stone-800">Add Subscription</h3>
+        <button type="button" onclick="closeModal('subscription-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveSubscription(event)" class="space-y-3">
+        <input type="hidden" id="sub-edit-id" value="" />
+        <input type="text" id="sub-name-input" required placeholder="Name (e.g., iCloud, Spotify)" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <input type="number" step="0.01" id="sub-amount-input" required placeholder="Amount (RM)" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <select id="sub-cycle-input" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+          <option value="Monthly">Monthly</option>
+          <option value="Yearly">Yearly</option>
+        </select>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="sub-delete-btn" onclick="deleteEditingSub()" class="hidden px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="ml-auto px-5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. Edit Transaction / Transfer Modal -->
+  <div id="edit-tx-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Entry</h3>
+        <button type="button" onclick="closeModal('edit-tx-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveEditTx(event)" class="space-y-3">
+        <input type="hidden" id="edit-tx-id" value="" />
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">Description</label>
+          <input type="text" id="edit-tx-desc" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">Amount (RM)</label>
+            <input type="number" step="0.01" id="edit-tx-amount" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-500 mb-1">Date</label>
+            <input type="text" id="edit-tx-date" placeholder="19 Dec" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">Category</label>
+          <select id="edit-tx-category" onchange="syncEditTxSubTags()" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">Sub-Tag</label>
+          <select id="edit-tx-subtag" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingTx()" class="px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="px-5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 9. Add / Edit Sub-Tag Modals -->
+  <div id="custom-tag-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Add Custom Sub-Tag</h3>
+        <button type="button" onclick="closeModal('custom-tag-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleAddCustomSubTag(event)" class="space-y-3">
+        <select id="custom-tag-category-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        <input type="text" id="custom-tag-name-input" required placeholder="Sub-tag name" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <div class="flex justify-end"><button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Add Sub-Tag</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="edit-tag-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Rename / Remove Sub-Tag</h3>
+        <button type="button" onclick="closeModal('edit-tag-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleRenameSubTag(event)" class="space-y-3">
+        <input type="hidden" id="edit-tag-cat-id" value="" />
+        <input type="hidden" id="edit-tag-old-name" value="" />
+        <input type="text" id="edit-tag-new-name" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="handleDeleteSubTag()" class="px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Rename</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 10. Budget Target, Archive & Reset Month Modals -->
+  <div id="budget-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Monthly Soft Target</h3>
+        <button type="button" onclick="closeModal('budget-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveMonthlyTarget(event)" class="space-y-3">
+        <input type="number" step="0.01" id="budget-target-input" required placeholder="2500" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <div class="flex justify-end"><button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Save Target</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="archive-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Past Months Archive</h3>
+        <button type="button" onclick="closeModal('archive-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="archive-history-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <div id="reset-month-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Start New Month</h3>
+        <button type="button" onclick="closeModal('reset-month-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-stone-600">Archive <strong id="reset-current-label">this month</strong> and clear monthly entries to start fresh.</p>
+      <input type="text" id="next-month-label-input" placeholder="e.g., January 2027" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+      <div class="flex justify-end"><button type="button" onclick="archiveAndResetMonth()" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Archive & Start</button></div>
+    </div>
+  </div>
+
+  <!-- 11. Habit, Task, Note & Payback Modals -->
+  <div id="habit-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Add Weekly Habit</h3>
+        <button type="button" onclick="closeModal('habit-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleAddHabit(event)" class="space-y-3">
+        <input type="text" id="habit-name-input" required placeholder="Habit (e.g., Workout, Read)" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <input type="number" id="habit-target-input" min="1" max="14" value="3" placeholder="Times per week" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <div class="flex justify-end"><button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Add Habit</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="edit-habit-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Habit</h3>
+        <button type="button" onclick="closeModal('edit-habit-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveEditHabit(event)" class="space-y-3">
+        <input type="hidden" id="edit-habit-id" value="" />
+        <input type="text" id="edit-habit-name" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <input type="number" id="edit-habit-target" min="1" max="14" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingHabit()" class="px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="edit-task-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Task</h3>
+        <button type="button" onclick="closeModal('edit-task-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveEditTask(event)" class="space-y-3">
+        <input type="hidden" id="edit-task-id" value="" />
+        <input type="text" id="edit-task-title" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="edit-task-context" class="px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+            <option value="Work">Work</option>
+            <option value="Personal">Personal</option>
+          </select>
+          <select id="edit-task-horizon" class="px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+            <option value="Today">Today</option>
+            <option value="Later">Later</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingTask()" class="px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="edit-note-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Note</h3>
+        <button type="button" onclick="closeModal('edit-note-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveEditNote(event)" class="space-y-3">
+        <input type="hidden" id="edit-note-id" value="" />
+        <input type="text" id="edit-note-title" placeholder="Title" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <select id="edit-note-tag" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+          <option value="Work">Work</option>
+          <option value="Personal">Personal</option>
+          <option value="Link">Link</option>
+          <option value="Idea">Idea</option>
+        </select>
+        <textarea id="edit-note-body" rows="4" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></textarea>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingNote()" class="px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="edit-payback-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Edit Payback Claim</h3>
+        <button type="button" onclick="closeModal('edit-payback-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveEditPayback(event)" class="space-y-3">
+        <input type="hidden" id="edit-payback-id" value="" />
+        <input type="text" id="edit-payback-desc" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <input type="number" step="0.01" id="edit-payback-amount" required class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <input type="text" id="edit-payback-date" placeholder="19 Dec" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="deleteEditingPayback()" class="px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="settle-payback-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 class="text-base font-semibold text-stone-800">Mark Claim as Paid</h3>
+        <button type="button" onclick="closeModal('settle-payback-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p id="settle-payback-summary" class="text-xs font-medium text-stone-700"></p>
+      <form onsubmit="confirmSettlePayback(event)" class="space-y-3">
+        <input type="hidden" id="settle-payback-id" value="" />
+        <select id="settle-method-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl">
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="TNG / DuitNow">TNG / DuitNow</option>
+          <option value="Cash">Cash</option>
+        </select>
+        <select id="settle-account-select" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl"></select>
+        <div class="flex justify-end"><button type="submit" class="px-5 py-2 bg-sage-600 text-white text-sm font-medium rounded-xl">Confirm Paid</button></div>
+      </form>
+    </div>
+  </div>
+
   <!-- ========================================== -->
   <!-- APPLICATION LOGIC & FIREBASE SYNC          -->
   <!-- ========================================== -->
-  <script type="module">
-    import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    // ==========================================
-    // REORDERABLE BLOCKS & CARDS (DESKTOP DRAG-DROP + MOBILE ARROWS)
-    // ==========================================
-    const STATE_STORAGE_KEY = 'life_bridge_state_v2';
-    const PIN_STORAGE_KEY = 'life_bridge_pin_v1';
-    const FB_CONFIG_KEY = 'life_bridge_fb_config_v1';
-    const FB_ROOM_KEY = 'life_bridge_fb_room_v1';
-    const GEMINI_API_KEY_STORAGE = 'life_bridge_gemini_key_v1';
-    const DEFAULT_CATEGORIES = [
-      { id: 'food', name: 'Food & Drinks', icon: 'utensils', tags: ['Lunch', 'Dinner', 'Coffee / Tea', 'Groceries'] },
-      { id: 'transport', name: 'Transport & Fuel', icon: 'car', tags: ['Petrol', 'Toll / Parking', 'Grab'] },
-      { id: 'bills', name: 'Bills & Subs', icon: 'receipt', tags: ['Phone / WiFi', 'Utilities', 'Subscriptions'] },
-      { id: 'shopping', name: 'Shopping & Errands', icon: 'shopping-bag', tags: ['Household', 'Clothing', 'Online'] },
-      { id: 'health', name: 'Health & Self-Care', icon: 'heart-pulse', tags: ['Pharmacy', 'Clinic', 'Skincare'] },
-      { id: 'social', name: 'Social & Gifts', icon: 'gift', tags: ['Gatherings', 'Gifts', 'Family'] },
-      { id: 'travel', name: 'Travel & Trips', icon: 'plane', tags: ['Flights', 'Hotels', 'Activities'] },
-      { id: 'work', name: 'Work / Claims', icon: 'briefcase', tags: ['Office Lunch', 'Supplies', 'Travel Claim'] },
-      { id: 'other', name: 'Other', icon: 'more-horizontal', tags: ['Misc'] }
-    ];
-
-    function getDefaultState() {
-      return {
-        monthLabel: new Date().toLocaleDateString('en-MY', { month: 'long', year: 'numeric' }),
-        budgetTarget: 2500,
-        tasks: [],
-        habits: [],
-        notes: [],
-        transactions: [],
-        subscriptions: [],
-        paybacks: [],
-        assets: [
-          { id: 'a_maybank', name: 'Maybank', type: 'Bank / eWallet', balance: 0 },
-          { id: 'a_tng', name: 'TNG eWallet', type: 'Bank / eWallet', balance: 0 },
-          { id: 'a_cash', name: 'Cash Wallet', type: 'Cash', balance: 0 },
-          { id: 'a_ambank', name: 'AmBank', type: 'Bank / eWallet', balance: 0 },
-          { id: 'a_grab', name: 'GrabPay', type: 'Bank / eWallet', balance: 0 }
-        ],
-        interestLogs: [],
-        archives: [],
-        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
-        uiOrder: {
-          moneyLeft: ['categories', 'transactions'],
-          moneyRight: ['subscriptions', 'paybacks', 'assets'],
-          taskCol: ['work', 'personal']
-        },
-        sampleCleared: false,
-        updatedAt: Date.now()
-      };
-    }
-
-    let currentTab = 'tasks';
-    let privacyBlurOn = false;
-    let assetsBlurOn = false;
-    let noteTagFilter = 'All';
-    let expandedCategoryIds = {};
-    let pendingParsedItems = [];
-    let pinMode = 'unlock';
-    let pinBuffer = '';
-    let pinTempSetup = '';
-    let fbApp = null;
-    let fbAuth = null;
-    let fbDb = null;
-    let fbUser = null;
-    let fbUnsub = null;
-    let isApplyingRemote = false;
-
-    let dragCtx = { type: null, id: null };
-
-    window.onBlockDragStart = function (type, id, ev) {
-      dragCtx = { type, id };
-      if (ev && ev.dataTransfer) {
-        ev.dataTransfer.effectAllowed = 'move';
-        ev.dataTransfer.setData('text/plain', `${type}:${id}`);
-      }
-      if (ev && ev.currentTarget) ev.currentTarget.classList.add('opacity-50');
-    };
-
-    window.onBlockDragEnd = function (ev) {
-      if (ev && ev.currentTarget) ev.currentTarget.classList.remove('opacity-50');
-    };
-
-    window.onBlockDragOver = function (ev) {
-      ev.preventDefault();
-      if (ev && ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
-    };
-
-    window.onBlockDrop = function (type, targetId, ev) {
-      ev.preventDefault();
-      if (dragCtx.type !== type || !dragCtx.id || dragCtx.id === targetId) return;
-      reorderCollectionById(type, dragCtx.id, targetId);
-      dragCtx = { type: null, id: null };
-    };
-
-    function getOrderList(type) {
-      if (!appState.uiOrder) appState.uiOrder = {};
-      if (type === 'asset') return appState.assets;
-      if (type === 'note') return appState.notes;
-      if (type === 'moneyLeft') {
-        if (!Array.isArray(appState.uiOrder.moneyLeft)) appState.uiOrder.moneyLeft = ['categories', 'transactions'];
-        return appState.uiOrder.moneyLeft;
-      }
-      if (type === 'moneyRight') {
-        if (!Array.isArray(appState.uiOrder.moneyRight)) appState.uiOrder.moneyRight = ['subscriptions', 'paybacks', 'assets'];
-        return appState.uiOrder.moneyRight;
-      }
-      if (type === 'taskCol') {
-        if (!Array.isArray(appState.uiOrder.taskCol)) appState.uiOrder.taskCol = ['work', 'personal'];
-        return appState.uiOrder.taskCol;
-      }
-      return null;
-    }
-
-    function reorderCollectionById(type, fromId, toId) {
-      const list = getOrderList(type);
-      if (!list) return;
-      const isObj = type === 'asset' || type === 'note';
-      const fromIdx = isObj ? list.findIndex((x) => x.id === fromId) : list.indexOf(fromId);
-      const toIdx = isObj ? list.findIndex((x) => x.id === toId) : list.indexOf(toId);
-      if (fromIdx === -1 || toIdx === -1) return;
-      const [moved] = list.splice(fromIdx, 1);
-      list.splice(toIdx, 0, moved);
-      saveState();
-    }
-
-    window.moveBlockStep = function (type, id, dir, ev) {
-      if (ev) ev.stopPropagation();
-      const list = getOrderList(type);
-      if (!list) return;
-      const isObj = type === 'asset' || type === 'note';
-      const idx = isObj ? list.findIndex((x) => x.id === id) : list.indexOf(id);
-      const targetIdx = idx + dir;
-      if (idx === -1 || targetIdx < 0 || targetIdx >= list.length) return;
-      const tmp = list[idx];
-      list[idx] = list[targetIdx];
-      list[targetIdx] = tmp;
-      saveState();
-    };
-
-    function applySectionOrder() {
-      // Reorder Money Left & Right blocks
-      const moneyGrid = document.querySelector('#view-money .lg\\:grid-cols-12');
-      if (moneyGrid) {
-        const leftCol = moneyGrid.children[0];
-        const rightCol = moneyGrid.children[1];
-        if (leftCol) {
-          const mapL = {
-            categories: document.getElementById('category-breakdown-list')?.closest('.bg-white'),
-            transactions: document.getElementById('transactions-list')?.closest('.bg-white')
-          };
-          getOrderList('moneyLeft').forEach((k) => { if (mapL[k]) leftCol.appendChild(mapL[k]); });
-        }
-        if (rightCol) {
-          const mapR = {
-            subscriptions: document.getElementById('subscriptions-list')?.closest('.bg-white'),
-            paybacks: document.getElementById('pending-payback-list')?.closest('.bg-white'),
-            assets: document.getElementById('assets-grid')?.closest('.bg-white')
-          };
-          getOrderList('moneyRight').forEach((k) => { if (mapR[k]) rightCol.appendChild(mapR[k]); });
-        }
-      }
-      // Reorder Task columns (Work vs Personal)
-      const taskGrid = document.querySelector('#view-tasks .lg\\:grid-cols-2');
-      if (taskGrid) {
-        const workCol = document.getElementById('work-today-list')?.closest('.bg-white');
-        const persCol = document.getElementById('personal-tasks-card');
-        const mapT = { work: workCol, personal: persCol };
-        getOrderList('taskCol').forEach((k) => { if (mapT[k]) taskGrid.appendChild(mapT[k]); });
-      }
-    }
-
-    function wireSectionDragHandles() {
-      const attach = (el, type, id) => {
-        if (!el || el.dataset.dragWired) return;
-        el.dataset.dragWired = '1';
-        el.setAttribute('draggable', 'true');
-        el.addEventListener('dragstart', (e) => window.onBlockDragStart(type, id, e));
-        el.addEventListener('dragend', (e) => window.onBlockDragEnd(e));
-        el.addEventListener('dragover', (e) => window.onBlockDragOver(e));
-        el.addEventListener('drop', (e) => window.onBlockDrop(type, id, e));
-      };
-      attach(document.getElementById('category-breakdown-list')?.closest('.bg-white'), 'moneyLeft', 'categories');
-      attach(document.getElementById('transactions-list')?.closest('.bg-white'), 'moneyLeft', 'transactions');
-      attach(document.getElementById('subscriptions-list')?.closest('.bg-white'), 'moneyRight', 'subscriptions');
-      attach(document.getElementById('pending-payback-list')?.closest('.bg-white'), 'moneyRight', 'paybacks');
-      attach(document.getElementById('assets-grid')?.closest('.bg-white'), 'moneyRight', 'assets');
-      attach(document.getElementById('work-today-list')?.closest('.bg-white'), 'taskCol', 'work');
-      attach(document.getElementById('personal-tasks-card'), 'taskCol', 'personal');
-    }
-
-    let appState = getDefaultState();
-
-    function fmtRM(val) {
-      const num = Number(val || 0);
-      const sign = num < 0 ? '-' : '';
-      return `${sign}RM ${Math.abs(num).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STATE_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          appState = { ...getDefaultState(), ...parsed };
-          if (!Array.isArray(appState.categories) || !appState.categories.length) {
-            appState.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-          }
-        }
-      } catch (e) {
-        console.warn('Local load notice:', e);
-      }
-    }
-
-    function saveState(pushRemote = true) {
-      appState.updatedAt = Date.now();
-      try {
-        localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn('Local save notice:', e);
-      }
-      renderAll();
-      if (pushRemote && !isApplyingRemote && fbDb && fbUser) {
-        pushStateToCloud();
-      }
-    }
-
-    // ==========================================
-    // TOAST & MODAL HELPERS
-    // ==========================================
-    window.showToast = function (msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const el = document.createElement('div');
-      const colors = {
-        success: 'bg-sage-700 text-white',
-        error: 'bg-red-600 text-white',
-        info: 'bg-stone-800 text-white'
-      };
-      el.className = `px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg transition-all duration-300 pointer-events-auto ${colors[type] || colors.info}`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 300);
-      }, 3200);
-    };
-
-    window.openModal = function (id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove('hidden');
-      if (id === 'auth-modal') populateAuthModal();
-      if (id === 'custom-tag-modal') populateCategoryDropdown('custom-tag-category-select');
-      if (id === 'interest-modal') populateAccountDropdown('interest-account-select', true);
-      if (id === 'transfer-modal') {
-        populateAccountDropdown('transfer-from-select', false);
-        populateAccountDropdown('transfer-to-select', false);
-        const toSel = document.getElementById('transfer-to-select');
-        if (toSel && toSel.options.length > 1) toSel.selectedIndex = 1;
-      }
-      if (id === 'subscription-modal' && !document.getElementById('sub-edit-id').value) {
-        document.getElementById('sub-modal-title').textContent = 'Add Subscription';
-        document.getElementById('sub-name-input').value = '';
-        document.getElementById('sub-amount-input').value = '';
-        document.getElementById('sub-cycle-input').value = 'Monthly';
-        document.getElementById('sub-delete-btn').classList.add('hidden');
-      }
-      if (id === 'budget-modal') {
-        const inp = document.getElementById('budget-target-input');
-        if (inp) inp.value = appState.budgetTarget || 2500;
-      }
-      if (id === 'reset-month-modal') {
-        const lbl = document.getElementById('reset-current-label');
-        if (lbl) lbl.textContent = appState.monthLabel;
-      }
-      if (id === 'archive-modal') renderArchives();
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    };
-
-    window.closeModal = function (id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    };
-
-    // ==========================================
-    // NAVIGATION & VIEW MODES
-    // ==========================================
-    window.switchTab = function (tab) {
-      currentTab = tab;
-      ['tasks', 'scratchpad', 'money'].forEach((t) => {
-        const view = document.getElementById(`view-${t}`);
-        if (view) view.classList.toggle('hidden', t !== tab);
-
-        const deskBtn = document.getElementById(`tab-btn-${t}`);
-        if (deskBtn) {
-          deskBtn.className = t === tab
-            ? 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap bg-stone-800 text-white shadow-2xs'
-            : 'tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition whitespace-nowrap text-stone-600 hover:bg-sand-100';
-        }
-
-        const mobBtn = document.getElementById(`mob-tab-btn-${t}`);
-        if (mobBtn) {
-          mobBtn.className = t === tab
-            ? 'flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-sage-700 font-semibold transition'
-            : 'flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-stone-500 transition';
-        }
-      });
-    };
-
-    window.togglePhoneViewMode = function () {
-      const isPhone = document.body.classList.toggle('phone-view-mode');
-      const lbl = document.getElementById('view-mode-label');
-      if (lbl) lbl.textContent = isPhone ? 'Desktop View' : 'Phone View';
-    };
-
-    window.togglePrivacyMode = function () {
-      privacyBlurOn = !privacyBlurOn;
-      document.querySelectorAll('.money-value, #personal-tasks-content, #scratchpad-notes-wrapper').forEach((el) => {
-        el.classList.toggle('privacy-blur', privacyBlurOn);
-      });
-      const lbl = document.getElementById('privacy-label');
-      if (lbl) lbl.textContent = privacyBlurOn ? 'Office Blur: On' : 'Office Blur: Off';
-      const icon = document.getElementById('privacy-icon');
-      if (icon) icon.setAttribute('data-lucide', privacyBlurOn ? 'eye-off' : 'eye');
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    };
-
-    window.toggleAssetsBlur = function () {
-      assetsBlurOn = !assetsBlurOn;
-      document.querySelectorAll('#total-assets-values, .assets-blur-target').forEach((el) => {
-        el.classList.toggle('privacy-blur', assetsBlurOn);
-      });
-      const iconName = assetsBlurOn ? 'eye-off' : 'eye';
-      const icon = document.getElementById('assets-blur-icon');
-      if (icon) icon.setAttribute('data-lucide', iconName);
-      const banksIcon = document.getElementById('banks-blur-icon');
-      if (banksIcon) banksIcon.setAttribute('data-lucide', iconName);
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    };
-
-    window.openEditSubTagModal = function (catId, tagName) {
-      document.getElementById('edit-tag-cat-id').value = catId;
-      document.getElementById('edit-tag-old-name').value = tagName;
-      document.getElementById('edit-tag-new-name').value = tagName;
-      openModal('edit-tag-modal');
-    };
-
-    window.handleRenameSubTag = function (e) {
-      e.preventDefault();
-      const catId = document.getElementById('edit-tag-cat-id').value;
-      const oldName = document.getElementById('edit-tag-old-name').value;
-      const newName = document.getElementById('edit-tag-new-name').value.trim();
-      const cat = appState.categories.find((c) => c.id === catId);
-      if (!cat || !newName) return;
-      if (newName !== oldName && cat.tags.includes(newName)) {
-        showToast('A sub-tag with that name already exists.', 'error');
-        return;
-      }
-      const idx = cat.tags.indexOf(oldName);
-      if (idx !== -1) cat.tags[idx] = newName;
-      // Update any existing transactions using this sub-tag
-      appState.transactions.forEach((t) => {
-        if (t.categoryId === catId && t.subTag === oldName) {
-          t.subTag = newName;
-        }
-      });
-      closeModal('edit-tag-modal');
-      saveState();
-      showToast(`Renamed "${oldName}" → "${newName}"`, 'success');
-    };
-
-    window.handleDeleteSubTag = function () {
-      const catId = document.getElementById('edit-tag-cat-id').value;
-      const oldName = document.getElementById('edit-tag-old-name').value;
-      const cat = appState.categories.find((c) => c.id === catId);
-      if (!cat) return;
-      cat.tags = cat.tags.filter((t) => t !== oldName);
-      closeModal('edit-tag-modal');
-      saveState();
-      showToast(`Removed sub-tag "${oldName}"`, 'info');
-    };
-
-    window.deleteSubscription = function (id) {
-      appState.subscriptions = appState.subscriptions.filter((s) => s.id !== id);
-      saveState();
-    };
-
-    window.openEditSubModal = function (id) {
-      const s = appState.subscriptions.find((x) => x.id === id);
-      if (!s) return;
-      document.getElementById('sub-edit-id').value = s.id;
-      document.getElementById('sub-name-input').value = s.name;
-      document.getElementById('sub-amount-input').value = s.amount;
-      document.getElementById('sub-cycle-input').value = s.cycle || 'Monthly';
-      document.getElementById('sub-modal-title').textContent = 'Edit Subscription';
-      document.getElementById('sub-delete-btn').classList.remove('hidden');
-      openModal('subscription-modal');
-    };
-
-    window.handleSaveSubscription = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('sub-edit-id').value;
-      const name = document.getElementById('sub-name-input').value.trim();
-      const amount = parseFloat(document.getElementById('sub-amount-input').value) || 0;
-      const cycle = document.getElementById('sub-cycle-input').value;
-      if (id) {
-        const s = appState.subscriptions.find((x) => x.id === id);
-        if (s) { s.name = name; s.amount = amount; s.cycle = cycle; }
-      } else {
-        appState.subscriptions.push({ id: 'sub_' + Date.now(), name, amount, cycle });
-      }
-      document.getElementById('sub-edit-id').value = '';
-      closeModal('subscription-modal');
-      saveState();
-    };
-
-    window.deleteEditingSub = function () {
-      const id = document.getElementById('sub-edit-id').value;
-      if (id) deleteSubscription(id);
-      document.getElementById('sub-edit-id').value = '';
-      closeModal('subscription-modal');
-    };
-
-    window.logSubscriptionToEntries = function (id) {
-      const s = appState.subscriptions.find((x) => x.id === id);
-      if (!s) return;
-      const todayStr = new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
-      appState.transactions.unshift({
-        id: 'tx_' + Date.now() + Math.random().toString(36).slice(2, 5),
-        desc: s.name,
-        amount: Number(s.amount || 0),
-        categoryId: 'bills',
-        subTag: 'Subscriptions',
-        isClaim: false,
-        date: todayStr
-      });
-      saveState();
-      showToast(`Logged "${s.name}" (${fmtRM(s.amount)}) to entries!`, 'success');
-    };
-
-    // Edit Transaction Entry
-    window.openEditTxModal = function (id) {
-      const t = appState.transactions.find((x) => x.id === id);
-      if (!t) return;
-      document.getElementById('edit-tx-id').value = t.id;
-      document.getElementById('edit-tx-desc').value = t.desc || '';
-      document.getElementById('edit-tx-amount').value = t.amount || 0;
-      document.getElementById('edit-tx-date').value = t.date || '';
-      populateCategoryDropdown('edit-tx-category');
-      document.getElementById('edit-tx-category').value = t.isTransfer ? 'other' : (t.categoryId || 'other');
-      syncEditTxSubTags(t.isTransfer ? '' : (t.subTag || ''));
-      const catRow = document.getElementById('edit-tx-category')?.parentElement;
-      const subRow = document.getElementById('edit-tx-subtag')?.parentElement;
-      if (catRow) catRow.classList.toggle('hidden', !!t.isTransfer);
-      if (subRow) subRow.classList.toggle('hidden', !!t.isTransfer);
-      openModal('edit-tx-modal');
-    };
-
-    window.syncEditTxSubTags = function (selectedTag = '') {
-      const catId = document.getElementById('edit-tx-category').value;
-      const cat = appState.categories.find((c) => c.id === catId);
-      const sel = document.getElementById('edit-tx-subtag');
-      if (!sel) return;
-      const tags = cat?.tags || [];
-      sel.innerHTML = '<option value="">-- No Sub-Tag --</option>' +
-        tags.map((tg) => `<option value="${tg}" ${tg === selectedTag ? 'selected' : ''}>${tg}</option>`).join('');
-    };
-
-    window.handleSaveEditTx = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-tx-id').value;
-      const t = appState.transactions.find((x) => x.id === id);
-      if (!t) return;
-      t.desc = document.getElementById('edit-tx-desc').value.trim();
-      t.amount = parseFloat(document.getElementById('edit-tx-amount').value) || 0;
-      t.date = document.getElementById('edit-tx-date').value.trim();
-      if (!t.isTransfer) {
-        t.categoryId = document.getElementById('edit-tx-category').value;
-        t.subTag = document.getElementById('edit-tx-subtag').value;
-      }
-      closeModal('edit-tx-modal');
-      saveState();
-      showToast('Entry updated!', 'success');
-    };
-
-    window.deleteEditingTx = function () {
-      const id = document.getElementById('edit-tx-id').value;
-      if (id) deleteTransaction(id);
-      closeModal('edit-tx-modal');
-    };
-
-    // Edit Task
-    window.openEditTaskModal = function (id) {
-      const t = appState.tasks.find((x) => x.id === id);
-      if (!t) return;
-      document.getElementById('edit-task-id').value = t.id;
-      document.getElementById('edit-task-title').value = t.title;
-      document.getElementById('edit-task-context').value = t.context;
-      document.getElementById('edit-task-horizon').value = t.horizon;
-      openModal('edit-task-modal');
-    };
-
-    window.handleSaveEditTask = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-task-id').value;
-      const t = appState.tasks.find((x) => x.id === id);
-      if (!t) return;
-      t.title = document.getElementById('edit-task-title').value.trim();
-      t.context = document.getElementById('edit-task-context').value;
-      t.horizon = document.getElementById('edit-task-horizon').value;
-      closeModal('edit-task-modal');
-      saveState();
-    };
-
-    window.deleteEditingTask = function () {
-      const id = document.getElementById('edit-task-id').value;
-      if (id) deleteTask(id);
-      closeModal('edit-task-modal');
-    };
-
-    // Edit Note
-    window.openEditNoteModal = function (id) {
-      const n = appState.notes.find((x) => x.id === id);
-      if (!n) return;
-      document.getElementById('edit-note-id').value = n.id;
-      document.getElementById('edit-note-title').value = n.title || '';
-      document.getElementById('edit-note-tag').value = n.tag || 'Work';
-      document.getElementById('edit-note-body').value = n.body || '';
-      openModal('edit-note-modal');
-    };
-
-    window.handleSaveEditNote = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-note-id').value;
-      const n = appState.notes.find((x) => x.id === id);
-      if (!n) return;
-      n.title = document.getElementById('edit-note-title').value.trim();
-      n.tag = document.getElementById('edit-note-tag').value;
-      n.body = document.getElementById('edit-note-body').value.trim();
-      closeModal('edit-note-modal');
-      saveState();
-    };
-
-    window.deleteEditingNote = function () {
-      const id = document.getElementById('edit-note-id').value;
-      if (id) deleteNote(id);
-      closeModal('edit-note-modal');
-    };
-
-    // Edit Habit
-    window.openEditHabitModal = function (id) {
-      const h = appState.habits.find((x) => x.id === id);
-      if (!h) return;
-      document.getElementById('edit-habit-id').value = h.id;
-      document.getElementById('edit-habit-name').value = h.name;
-      document.getElementById('edit-habit-target').value = h.target;
-      openModal('edit-habit-modal');
-    };
-
-    window.handleSaveEditHabit = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-habit-id').value;
-      const h = appState.habits.find((x) => x.id === id);
-      if (!h) return;
-      h.name = document.getElementById('edit-habit-name').value.trim();
-      h.target = parseInt(document.getElementById('edit-habit-target').value, 10) || 3;
-      if (h.doneCount > h.target) h.doneCount = h.target;
-      closeModal('edit-habit-modal');
-      saveState();
-    };
-
-    window.deleteEditingHabit = function () {
-      const id = document.getElementById('edit-habit-id').value;
-      if (id) deleteHabit(id);
-      closeModal('edit-habit-modal');
-    };
-
-    // Edit Payback Claim
-    window.openEditPaybackModal = function (id) {
-      const p = appState.paybacks.find((x) => x.id === id);
-      if (!p) return;
-      document.getElementById('edit-payback-id').value = p.id;
-      document.getElementById('edit-payback-desc').value = p.desc || '';
-      document.getElementById('edit-payback-amount').value = p.amount || 0;
-      document.getElementById('edit-payback-date').value = p.date || '';
-      openModal('edit-payback-modal');
-    };
-
-    window.handleSaveEditPayback = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-payback-id').value;
-      const p = appState.paybacks.find((x) => x.id === id);
-      if (!p) return;
-      p.desc = document.getElementById('edit-payback-desc').value.trim();
-      p.amount = parseFloat(document.getElementById('edit-payback-amount').value) || 0;
-      p.date = document.getElementById('edit-payback-date').value.trim();
-      closeModal('edit-payback-modal');
-      saveState();
-    };
-
-    window.deleteEditingPayback = function () {
-      const id = document.getElementById('edit-payback-id').value;
-      if (id) {
-        appState.paybacks = appState.paybacks.filter((p) => p.id !== id);
-        saveState();
-      }
-      closeModal('edit-payback-modal');
-    };
-
-    window.openAddAssetModal = function () {
-      document.getElementById('asset-edit-id').value = '';
-      document.getElementById('asset-name-input').value = '';
-      document.getElementById('asset-type-input').value = 'Bank / eWallet';
-      document.getElementById('asset-balance-input').value = '';
-      document.getElementById('asset-modal-title').textContent = 'Add Account / Asset';
-      document.getElementById('delete-asset-btn').classList.add('hidden');
-      openModal('asset-modal');
-    };
-
-    window.openEditAssetModal = function (id) {
-      const a = appState.assets.find((x) => x.id === id);
-      if (!a) return;
-      document.getElementById('asset-edit-id').value = a.id;
-      document.getElementById('asset-name-input').value = a.name || '';
-      document.getElementById('asset-type-input').value = a.type || 'Bank / eWallet';
-      document.getElementById('asset-balance-input').value = a.balance ?? 0;
-      document.getElementById('asset-modal-title').textContent = 'Update Balance';
-      document.getElementById('delete-asset-btn').classList.remove('hidden');
-      openModal('asset-modal');
-    };
-
-    window.saveAssetForm = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('asset-edit-id').value;
-      const name = document.getElementById('asset-name-input').value.trim();
-      const type = document.getElementById('asset-type-input').value;
-      const balance = parseFloat(document.getElementById('asset-balance-input').value) || 0;
-      if (!name) return;
-      if (id) {
-        const a = appState.assets.find((x) => x.id === id);
-        if (a) { a.name = name; a.type = type; a.balance = balance; }
-      } else {
-        appState.assets.push({ id: 'a_' + Date.now(), name, type, balance });
-      }
-      closeModal('asset-modal');
-      saveState();
-      showToast('Account balance saved!', 'success');
-    };
-
-    window.deleteCurrentAsset = function () {
-      const id = document.getElementById('asset-edit-id').value;
-      if (!id) return;
-      appState.assets = appState.assets.filter((x) => x.id !== id);
-      closeModal('asset-modal');
-      saveState();
-      showToast('Account removed.', 'info');
-    };
-
-    window.moveAsset = function (index, direction, e) {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      const target = index + direction;
-      if (target < 0 || target >= appState.assets.length) return;
-      const temp = appState.assets[index];
-      appState.assets[index] = appState.assets[target];
-      appState.assets[target] = temp;
-      saveState();
-    };
-
-    let draggedAssetIndex = null;
-    window.onAssetDragStart = function (e, index) {
-      draggedAssetIndex = index;
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', String(index));
-      e.currentTarget.classList.add('opacity-50', 'scale-95');
-    };
-    window.onAssetDragEnd = function (e) {
-      e.currentTarget.classList.remove('opacity-50', 'scale-95');
-      draggedAssetIndex = null;
-    };
-    window.onAssetDragOver = function (e) {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      e.currentTarget.classList.add('ring-2', 'ring-sage-400');
-    };
-    window.onAssetDragLeave = function (e) {
-      e.currentTarget.classList.remove('ring-2', 'ring-sage-400');
-    };
-    window.onAssetDrop = function (e, targetIndex) {
-      e.preventDefault();
-      e.currentTarget.classList.remove('ring-2', 'ring-sage-400');
-      const fromIndex = draggedAssetIndex !== null ? draggedAssetIndex : parseInt(e.dataTransfer.getData('text/plain'), 10);
-      if (isNaN(fromIndex) || fromIndex === targetIndex) return;
-      const [moved] = appState.assets.splice(fromIndex, 1);
-      appState.assets.splice(targetIndex, 0, moved);
-      saveState();
-    };
-
-    window.handleAddInterestLog = function (e) {
-      e.preventDefault();
-      const accId = document.getElementById('interest-account-select').value;
-      const source = document.getElementById('interest-source-input').value.trim();
-      const type = document.getElementById('interest-type-input').value;
-      const amount = parseFloat(document.getElementById('interest-amount-input').value) || 0;
-      if (accId) {
-        const a = appState.assets.find((x) => x.id === accId);
-        if (a) a.balance = Number((Number(a.balance) + amount).toFixed(2));
-      }
-      appState.interestLogs.unshift({
-        id: 'il_' + Date.now(),
-        source,
-        type,
-        amount,
-        date: new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
-      });
-      e.target.reset();
-      closeModal('interest-modal');
-      saveState();
-    };
-
-    window.handleTransferSubmit = function (e) {
-      e.preventDefault();
-      const fromId = document.getElementById('transfer-from-select').value;
-      const toId = document.getElementById('transfer-to-select').value;
-      const amount = parseFloat(document.getElementById('transfer-amount-input').value) || 0;
-      const note = document.getElementById('transfer-note-input').value.trim();
-      const logOnly = !!document.getElementById('transfer-log-only-input')?.checked;
-
-      if (!fromId || !toId) {
-        showToast('Please select both accounts.', 'error');
-        return;
-      }
-      if (fromId === toId) {
-        showToast('From and To accounts must be different.', 'error');
-        return;
-      }
-      if (amount <= 0) {
-        showToast('Please enter a valid amount.', 'error');
-        return;
-      }
-
-      const fromAcc = appState.assets.find((x) => x.id === fromId);
-      const toAcc = appState.assets.find((x) => x.id === toId);
-      if (!fromAcc || !toAcc) return;
-
-      if (!logOnly) {
-        fromAcc.balance = Number((Number(fromAcc.balance) - amount).toFixed(2));
-        toAcc.balance = Number((Number(toAcc.balance) + amount).toFixed(2));
-      }
-
-      appState.transactions.unshift({
-        id: 'tx_' + Date.now() + Math.random().toString(36).slice(2, 5),
-        desc: `${fromAcc.name} → ${toAcc.name}${note ? ` (${note})` : ''}`,
-        amount,
-        categoryId: 'transfer',
-        subTag: 'Transfer',
-        isClaim: false,
-        isTransfer: true,
-        date: new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
-      });
-
-      e.target.reset();
-      closeModal('transfer-modal');
-      saveState();
-      showToast(
-        logOnly
-          ? `Logged past transfer ${fmtRM(amount)}: ${fromAcc.name} → ${toAcc.name} (balances unchanged)`
-          : `Transferred ${fmtRM(amount)}: ${fromAcc.name} → ${toAcc.name}${note ? ` (${note})` : ''}`,
-        'success'
-      );
-    };
-
-    window.openManualPaybackModal = function () {
-      pendingParsedItems = [{ desc: '', amount: '', categoryId: 'work', subTag: 'Office Lunch', isClaim: true, accountId: '' }];
-      renderParsedItems();
-      document.getElementById('ai-input-step').classList.add('hidden');
-      document.getElementById('ai-preview-step').classList.remove('hidden');
-      openModal('ai-log-modal');
-    };
-
-    window.openSettlePaybackModal = function (id) {
-      const p = appState.paybacks.find((x) => x.id === id);
-      if (!p) return;
-      document.getElementById('settle-payback-id').value = p.id;
-      document.getElementById('settle-payback-summary').textContent = `${p.desc} — ${fmtRM(p.amount)}`;
-      populateAccountDropdown('settle-account-select', true);
-      openModal('settle-payback-modal');
-    };
-
-    window.confirmSettlePayback = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('settle-payback-id').value;
-      const method = document.getElementById('settle-method-select').value;
-      const accId = document.getElementById('settle-account-select').value;
-      const p = appState.paybacks.find((x) => x.id === id);
-      if (p) {
-        p.settled = true;
-        p.settledMethod = method;
-        p.settledDate = new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
-        if (accId) {
-          const a = appState.assets.find((x) => x.id === accId);
-          if (a) a.balance = Number((Number(a.balance) + Number(p.amount)).toFixed(2));
-        }
-      }
-      closeModal('settle-payback-modal');
-      saveState();
-      showToast('Payback marked paid!', 'success');
-    };
-
-    window.toggleSettledPaybacks = function () {
-      const list = document.getElementById('settled-payback-list');
-      if (list) list.classList.toggle('hidden');
-    };
-
-    window.saveMonthlyTarget = function (e) {
-      e.preventDefault();
-      appState.budgetTarget = parseFloat(document.getElementById('budget-target-input').value) || 2500;
-      closeModal('budget-modal');
-      saveState();
-    };
-
-    window.archiveAndResetMonth = function () {
-      const totalSpend = appState.transactions.filter((t) => !t.isClaim).reduce((s, t) => s + Number(t.amount || 0), 0);
-      appState.archives.unshift({
-        id: 'arc_' + Date.now(),
-        monthLabel: appState.monthLabel,
-        totalSpend,
-        count: appState.transactions.length
-      });
-      const nextLbl = document.getElementById('next-month-label-input').value.trim();
-      if (nextLbl) appState.monthLabel = nextLbl;
-      appState.transactions = [];
-      appState.interestLogs = [];
-      closeModal('reset-month-modal');
-      saveState();
-      showToast('Month archived & started fresh!', 'success');
-    };
-
-    // Quick Parse & Log Expense Modal
-    let currentReceiptBase64 = '';
-    let currentReceiptMime = 'image/jpeg';
-
-    window.handleReceiptImageSelect = function (e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      currentReceiptMime = file.type || 'image/jpeg';
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = ev.target.result;
-        document.getElementById('receipt-preview-img').src = dataUrl;
-        document.getElementById('receipt-file-name').textContent = file.name;
-        document.getElementById('receipt-upload-placeholder').classList.add('hidden');
-        document.getElementById('receipt-preview-container').classList.remove('hidden');
-        currentReceiptBase64 = String(dataUrl).split(',')[1] || '';
-        const scanBtn = document.getElementById('ai-scan-receipt-btn');
-        if (scanBtn) {
-          scanBtn.classList.remove('hidden');
-          scanBtn.classList.add('flex');
-        }
-      };
-      reader.readAsDataURL(file);
-    };
-
-    window.clearReceiptImage = function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      document.getElementById('receipt-file-input').value = '';
-      document.getElementById('receipt-upload-placeholder').classList.remove('hidden');
-      document.getElementById('receipt-preview-container').classList.add('hidden');
-      currentReceiptBase64 = '';
-      const scanBtn = document.getElementById('ai-scan-receipt-btn');
-      if (scanBtn) {
-        scanBtn.classList.add('hidden');
-        scanBtn.classList.remove('flex');
-      }
-    };
-
-    window.saveGeminiApiKey = function () {
-      const key = (document.getElementById('gemini-api-key-input')?.value || '').trim();
-      if (!key) {
-        localStorage.removeItem(GEMINI_API_KEY_STORAGE);
-        updateGeminiKeyBadge();
-        showToast('Gemini API key cleared.', 'info');
-        return;
-      }
-      localStorage.setItem(GEMINI_API_KEY_STORAGE, key);
-      updateGeminiKeyBadge();
-      showToast('Gemini API key saved for AI receipt scanning!', 'success');
-    };
-
-    function updateGeminiKeyBadge() {
-      const hasKey = !!localStorage.getItem(GEMINI_API_KEY_STORAGE);
-      const badge = document.getElementById('gemini-key-badge');
-      const inp = document.getElementById('gemini-api-key-input');
-      if (badge) {
-        badge.textContent = hasKey ? 'Ready' : 'Optional';
-        badge.className = hasKey
-          ? 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700'
-          : 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-sand-100 text-stone-500';
-      }
-      if (inp && hasKey && !inp.value) inp.value = localStorage.getItem(GEMINI_API_KEY_STORAGE);
-    }
-
-    window.scanReceiptWithAI = async function () {
-      if (!currentReceiptBase64) {
-        showToast('Please attach a receipt photo first.', 'error');
-        return;
-      }
-      const apiKey = (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
-      if (!apiKey) {
-        showToast('Add your Gemini API key inside Cloud Sync first.', 'info');
-        openModal('auth-modal');
-        return;
-      }
-      const btn = document.getElementById('ai-scan-receipt-btn');
-      const origHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>Scanning...</span>';
-      try {
-        const noteText = (document.getElementById('ai-quick-text')?.value || '').trim();
-        const catSummary = appState.categories.map((c) => `${c.id} (${c.name}: ${(c.tags || []).join(', ')})`).join('; ');
-        const prompt = `Read this receipt image and extract separate expense rows as a JSON array.
-If there are discounts, taxes, or delivery fees, split them proportionally across the items so the sum of amounts equals the final total paid.
-User note / split instructions: "${noteText || 'None'}"
-Available categories and sub-tags: ${catSummary}
-Return ONLY valid JSON array of objects with keys: desc (string), amount (number), categoryId (string matching one of the ids above), subTag (string), isClaim (boolean).`;
-
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              role: 'user',
-              parts: [
-                { text: prompt },
-                { inlineData: { mimeType: currentReceiptMime, data: currentReceiptBase64 } }
-              ]
-            }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-        const data = await resp.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-        const parsed = JSON.parse(rawText);
-        if (!Array.isArray(parsed) || !parsed.length) throw new Error('No items found');
-        pendingParsedItems = parsed.map((item) => ({
-          desc: String(item.desc || 'Item'),
-          amount: Number(item.amount || 0),
-          categoryId: appState.categories.some((c) => c.id === item.categoryId) ? item.categoryId : 'other',
-          subTag: String(item.subTag || ''),
-          isClaim: !!item.isClaim,
-          accountId: appState.assets[0]?.id || ''
-        }));
-        renderParsedItems();
-        document.getElementById('ai-input-step').classList.add('hidden');
-        document.getElementById('ai-preview-step').classList.remove('hidden');
-        showToast(`AI split ${pendingParsedItems.length} item(s) from receipt!`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Could not scan receipt. Check your Gemini API key or try again.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = origHtml;
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-      }
-    };
+<!-- ... existing code ... -->
     window._rmParsed = (idx) => { pendingParsedItems.splice(idx, 1); renderParsedItems(); };
 
-    window.resetAiModal = function () {
-      document.getElementById('ai-input-step')?.classList.remove('hidden');
-      document.getElementById('ai-preview-step')?.classList.add('hidden');
-    };
-
-    window.showManualEntryRow = function () {
-      pendingParsedItems = [{
-        desc: '',
-        amount: '',
-        categoryId: 'food',
-        subTag: 'Lunch',
-        isClaim: false,
-        accountId: appState.assets[0]?.id || ''
-      }];
-      renderParsedItems();
-      document.getElementById('ai-input-step')?.classList.add('hidden');
-      document.getElementById('ai-preview-step')?.classList.remove('hidden');
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    };
-
-    window.addBlankParsedRow = function () {
-      pendingParsedItems.push({
-        desc: '',
-        amount: '',
-        categoryId: 'other',
-        subTag: '',
-        isClaim: false,
-        accountId: appState.assets[0]?.id || ''
-      });
-      renderParsedItems();
-    };
-
-    window.parseQuickTextLines = function () {
-      const raw = (document.getElementById('ai-quick-text')?.value || '').trim();
-      if (!raw) {
-        window.showManualEntryRow();
-        return;
+    window.updateParsedItem = function (idx, field, value) {
+      if (!pendingParsedItems[idx]) return;
+      pendingParsedItems[idx][field] = value;
+      if (field === 'categoryId') {
+        pendingParsedItems[idx].subTag = '';
+        renderParsedItems();
       }
-      const parts = raw.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean);
-      pendingParsedItems = parts.map((line) => {
-        const amtMatch = line.match(/(?:rm\s*)?(\d+(?:\.\d{1,2})?)/i);
-        const amount = amtMatch ? parseFloat(amtMatch[1]) : '';
-        const desc = line.replace(/(?:rm\s*)?\d+(?:\.\d{1,2})?/i, '').trim() || 'Expense';
-        const isClaim = /claim|office|payback|split/i.test(line);
-        return {
-          desc,
-          amount,
-          categoryId: isClaim ? 'work' : 'food',
-          subTag: isClaim ? 'Office Lunch' : '',
-          isClaim,
-          accountId: appState.assets[0]?.id || ''
-        };
-      });
-      renderParsedItems();
-      document.getElementById('ai-input-step')?.classList.add('hidden');
-      document.getElementById('ai-preview-step')?.classList.remove('hidden');
-      if (typeof lucide !== 'undefined') lucide.createIcons();
     };
-
-    function renderParsedItems() {
-      const container = document.getElementById('ai-parsed-rows');
-      if (!container) return;
-      if (!pendingParsedItems.length) {
-        container.innerHTML = '<p class="text-xs text-stone-400 italic py-2">No items yet. Tap "+ Add Row" above.</p>';
-        return;
-      }
+<!-- ... existing code ... -->
       container.innerHTML = pendingParsedItems.map((item, idx) => {
         const catOptions = appState.categories.map((c) => `<option value="${c.id}" ${c.id === item.categoryId ? 'selected' : ''}>${c.name}</option>`).join('');
         const activeCat = appState.categories.find((c) => c.id === item.categoryId);
@@ -2017,1181 +459,19 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
         return `
           <div class="p-3 rounded-xl bg-cream border border-sand-200 space-y-2">
             <div class="flex items-center gap-2">
-              <input type="text" value="${(item.desc || '').replace(/"/g, '&quot;')}" oninput="pendingParsedItems[${idx}].desc = this.value" placeholder="Description (e.g., Lunch, Grab)" class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-sand-200 rounded-lg focus:outline-none focus:border-sage-500" />
-              <input type="number" step="0.01" value="${item.amount}" oninput="pendingParsedItems[${idx}].amount = this.value" placeholder="RM" class="w-24 px-2.5 py-1.5 text-xs bg-white border border-sand-200 rounded-lg focus:outline-none focus:border-sage-500" />
+              <input type="text" value="${(item.desc || '').replace(/"/g, '&quot;')}" oninput="window.updateParsedItem(${idx}, 'desc', this.value)" placeholder="Description (e.g., Lunch, Grab)" class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-sand-200 rounded-lg focus:outline-none focus:border-sage-500" />
+              <input type="number" step="0.01" value="${item.amount}" oninput="window.updateParsedItem(${idx}, 'amount', this.value)" placeholder="RM" class="w-24 px-2.5 py-1.5 text-xs bg-white border border-sand-200 rounded-lg focus:outline-none focus:border-sage-500" />
               <button type="button" onclick="_rmParsed(${idx})" class="p-1 text-stone-400 hover:text-red-500" title="Remove row"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <select onchange="pendingParsedItems[${idx}].categoryId = this.value; pendingParsedItems[${idx}].subTag = ''; renderParsedItems();" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${catOptions}</select>
-              <select onchange="pendingParsedItems[${idx}].subTag = this.value" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${tagOptions}</select>
-              <select onchange="pendingParsedItems[${idx}].accountId = this.value" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${accOptions}</select>
+              <select onchange="window.updateParsedItem(${idx}, 'categoryId', this.value)" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${catOptions}</select>
+              <select onchange="window.updateParsedItem(${idx}, 'subTag', this.value)" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${tagOptions}</select>
+              <select onchange="window.updateParsedItem(${idx}, 'accountId', this.value)" class="px-2 py-1.5 text-xs bg-white border border-sand-200 rounded-lg">${accOptions}</select>
             </div>
             <label class="inline-flex items-center gap-1.5 text-[11px] text-amber-700 cursor-pointer">
-              <input type="checkbox" ${item.isClaim ? 'checked' : ''} onchange="pendingParsedItems[${idx}].isClaim = this.checked" class="rounded text-amber-600" />
+              <input type="checkbox" ${item.isClaim ? 'checked' : ''} onchange="window.updateParsedItem(${idx}, 'isClaim', this.checked)" class="rounded text-amber-600" />
               <span>Pending Payback / Work Claim (owed to me)</span>
             </label>
           </div>`;
       }).join('');
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    }
-
-    window.saveConfirmedTransactions = function () {
-      const todayStr = new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
-      pendingParsedItems.forEach((item) => {
-        if (!item.desc && !item.amount) return;
-        const amt = Number(item.amount || 0);
-        if (item.accountId && amt > 0) {
-          const a = appState.assets.find((x) => x.id === item.accountId);
-          if (a) a.balance = Number((Number(a.balance) - amt).toFixed(2));
-        }
-        if (item.isClaim) {
-          appState.paybacks.unshift({ id: 'p_' + Date.now() + Math.random().toString(36).slice(2, 5), desc: item.desc || 'Claim', amount: amt, date: todayStr, settled: false });
-        } else {
-          appState.transactions.unshift({ id: 'tx_' + Date.now() + Math.random().toString(36).slice(2, 5), desc: item.desc || 'Expense', amount: amt, categoryId: item.categoryId || 'other', subTag: item.subTag || '', isClaim: false, date: todayStr });
-        }
-      });
-      document.getElementById('ai-quick-text').value = '';
-      resetAiModal();
-      closeModal('ai-log-modal');
-      saveState();
-      showToast('Saved to Money Snapshot!', 'success');
-    };
-
-    window.deleteTransaction = function (id) {
-      appState.transactions = appState.transactions.filter((t) => t.id !== id);
-      saveState();
-    };
-
-    window.populateEditTxSubTags = function (selectedTag = '') {
-      const catId = document.getElementById('edit-tx-cat').value;
-      const cat = appState.categories.find((c) => c.id === catId);
-      const sel = document.getElementById('edit-tx-subtag');
-      if (!sel) return;
-      const tags = (cat && Array.isArray(cat.tags)) ? cat.tags : [];
-      sel.innerHTML = '<option value="">-- No Sub-Tag --</option>' +
-        tags.map((t) => `<option value="${t}" ${t === selectedTag ? 'selected' : ''}>${t}</option>`).join('');
-    };
-
-    window.openEditTransactionModal = function (id) {
-      const t = appState.transactions.find((x) => x.id === id);
-      if (!t) return;
-      document.getElementById('edit-tx-id').value = t.id;
-      document.getElementById('edit-tx-desc').value = t.desc || '';
-      document.getElementById('edit-tx-amount').value = Number(t.amount || 0).toFixed(2);
-      document.getElementById('edit-tx-date').value = t.date || '';
-      populateCategoryDropdown('edit-tx-cat');
-      document.getElementById('edit-tx-cat').value = t.categoryId || 'other';
-      populateEditTxSubTags(t.subTag || '');
-      openModal('edit-tx-modal');
-    };
-
-    window.handleUpdateTransaction = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-tx-id').value;
-      const t = appState.transactions.find((x) => x.id === id);
-      if (!t) return;
-      t.desc = document.getElementById('edit-tx-desc').value.trim();
-      t.amount = parseFloat(document.getElementById('edit-tx-amount').value) || 0;
-      t.date = document.getElementById('edit-tx-date').value.trim() || t.date;
-      t.categoryId = document.getElementById('edit-tx-cat').value || 'other';
-      t.subTag = document.getElementById('edit-tx-subtag').value || '';
-      closeModal('edit-tx-modal');
-      saveState();
-      showToast('Entry updated!', 'success');
-    };
-
-    window.deleteEditingTransaction = function () {
-      const id = document.getElementById('edit-tx-id').value;
-      appState.transactions = appState.transactions.filter((t) => t.id !== id);
-      closeModal('edit-tx-modal');
-      saveState();
-      showToast('Entry deleted.', 'info');
-    };
-
-    // ==========================================
-    // BACKUP / EXPORT / SAMPLE DATA
-    // ==========================================
-    window.clearSampleData = function () {
-      appState.sampleCleared = true;
-      appState.tasks = [];
-      appState.notes = [];
-      appState.transactions = [];
-      document.getElementById('sample-banner')?.classList.add('hidden');
-      saveState();
-      showToast('Sample data cleared.', 'info');
-    };
-
-    window.exportFullJSON = function () {
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `desk_life_bridge_backup_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-    };
-
-    window.exportFinancialCSV = function () {
-      const rows = [['Date', 'Description', 'Category', 'Amount (RM)', 'Type']];
-      appState.transactions.forEach((t) => {
-        const cat = appState.categories.find((c) => c.id === t.categoryId)?.name || 'Other';
-        rows.push([t.date, `"${(t.desc || '').replace(/"/g, '""')}"`, cat, t.amount, 'Expense']);
-      });
-      const csv = rows.map((r) => r.join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `life_bridge_money_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-    };
-
-    window.importFullJSON = function (e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          appState = { ...getDefaultState(), ...parsed };
-          saveState();
-          closeModal('backup-modal');
-          showToast('Backup restored!', 'success');
-        } catch (err) {
-          showToast('Invalid JSON backup file.', 'error');
-        }
-      };
-      reader.readAsText(file);
-    };
-
-    // ==========================================
-    // RENDERERS
-    // ==========================================
-    function getSearchQuery() {
-      return (document.getElementById('global-search')?.value || '').trim().toLowerCase();
-    }
-
-    function renderTasks() {
-      const q = getSearchQuery();
-      const filtered = appState.tasks.filter((t) => !q || t.title.toLowerCase().includes(q));
-      const renderItem = (t) => `
-        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-sand-200/80 bg-cream/40 hover:bg-cream transition">
-          <button onclick="toggleTaskDone('${t.id}')" class="flex items-center gap-2.5 text-left flex-1 min-w-0">
-            <span class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${t.done ? 'bg-sage-600 border-sage-600 text-white' : 'border-sand-300 bg-white'}">
-              ${t.done ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
-            </span>
-            <span class="text-sm truncate ${t.done ? 'line-through text-stone-400' : 'text-stone-700'}">${t.title}</span>
-          </button>
-          <div class="flex items-center gap-1 shrink-0">
-            <button onclick="openEditTaskModal('${t.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit task"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-            <button onclick="toggleTaskHorizon('${t.id}')" class="px-2 py-1 text-[10px] rounded-lg bg-white border border-sand-200 text-stone-500 hover:bg-sand-100">${t.horizon === 'Today' ? '→ Later' : '→ Today'}</button>
-            <button onclick="deleteTask('${t.id}')" class="p-1 text-stone-400 hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-          </div>
-        </div>`;
-
-      const empty = '<p class="text-xs text-stone-400 italic py-1">No tasks here yet.</p>';
-      const wt = filtered.filter((t) => t.context === 'Work' && t.horizon === 'Today');
-      const wl = filtered.filter((t) => t.context === 'Work' && t.horizon === 'Later');
-      const pt = filtered.filter((t) => t.context === 'Personal' && t.horizon === 'Today');
-      const pl = filtered.filter((t) => t.context === 'Personal' && t.horizon === 'Later');
-
-      document.getElementById('work-today-list').innerHTML = wt.length ? wt.map(renderItem).join('') : empty;
-      document.getElementById('work-later-list').innerHTML = wl.length ? wl.map(renderItem).join('') : empty;
-      document.getElementById('personal-today-list').innerHTML = pt.length ? pt.map(renderItem).join('') : empty;
-      document.getElementById('personal-later-list').innerHTML = pl.length ? pl.map(renderItem).join('') : empty;
-
-      const workActive = appState.tasks.filter((t) => t.context === 'Work' && !t.done).length;
-      const persActive = appState.tasks.filter((t) => t.context === 'Personal' && !t.done).length;
-      document.getElementById('work-count').textContent = `${workActive} active`;
-      document.getElementById('personal-count').textContent = `${persActive} active`;
-      document.getElementById('badge-tasks').textContent = workActive + persActive;
-      document.getElementById('mob-badge-tasks').textContent = workActive + persActive;
-
-      // Habits
-      const habitsEl = document.getElementById('weekly-habits-list');
-      if (habitsEl) {
-        habitsEl.innerHTML = appState.habits.length ? appState.habits.map((h) => {
-          const bubbles = Array.from({ length: h.target }, (_, i) => `
-            <button onclick="toggleHabitBubble('${h.id}', ${i})" class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition ${i < h.doneCount ? 'bg-sage-600 border-sage-600 text-white' : 'border-sage-200 bg-white hover:border-sage-500'}">
-              ${i < h.doneCount ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
-            </button>`).join('');
-          return `
-            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream/50 border border-sand-200/70">
-              <div class="min-w-0 flex-1">
-                <p class="text-xs font-medium text-stone-700 truncate">${h.name}</p>
-                <p class="text-[10px] text-stone-400">${h.doneCount}/${h.target} this week</p>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${bubbles}
-                <button onclick="openEditHabitModal('${h.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit habit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              </div>
-            </div>`;
-        }).join('') : '<p class="text-xs text-stone-400 italic">No weekly habits yet—tap + Habit to add one.</p>';
-      }
-    }
-
-    function renderNotes() {
-      const q = getSearchQuery();
-      const notesGrid = document.getElementById('notes-grid');
-      const badge = document.getElementById('badge-notes');
-      if (badge) badge.textContent = appState.notes.length;
-      if (!notesGrid) return;
-
-      const filtered = appState.notes
-        .filter((n) => noteTagFilter === 'All' || n.tag === noteTagFilter)
-        .filter((n) => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q));
-
-      const sorted = [...filtered].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-      if (!sorted.length) {
-        notesGrid.innerHTML = '<p class="text-xs text-stone-400 italic col-span-full py-4 text-center">No notes here yet.</p>';
-        return;
-      }
-
-      notesGrid.innerHTML = sorted.map((n) => `
-        <div draggable="true" ondragstart="onBlockDragStart('note', '${n.id}', event)" ondragend="onBlockDragEnd(event)" ondragover="onBlockDragOver(event)" ondrop="onBlockDrop('note', '${n.id}', event)" class="bg-white rounded-2xl border ${n.pinned ? 'border-sage-300 ring-1 ring-sage-100' : 'border-sand-200'} p-4 shadow-2xs flex flex-col gap-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sage-50 text-sage-700">${n.tag || 'Note'}</span>
-                ${n.pinned ? '<span class="text-[10px] text-amber-600 font-medium">Pinned</span>' : ''}
-              </div>
-              ${n.title ? `<h3 class="text-sm font-semibold text-stone-800 mt-1 truncate">${n.title}</h3>` : ''}
-            </div>
-            <div class="flex items-center gap-0.5 shrink-0">
-              <button onclick="moveBlockStep('note', '${n.id}', -1, event)" class="p-1 text-stone-300 hover:text-stone-600" title="Move left/up"><i data-lucide="arrow-left" class="w-3 h-3"></i></button>
-              <button onclick="moveBlockStep('note', '${n.id}', 1, event)" class="p-1 text-stone-300 hover:text-stone-600" title="Move right/down"><i data-lucide="arrow-right" class="w-3 h-3"></i></button>
-              <button onclick="togglePinNote('${n.id}')" class="p-1 ${n.pinned ? 'text-amber-500' : 'text-stone-400 hover:text-stone-600'}" title="Pin note"><i data-lucide="pin" class="w-3.5 h-3.5"></i></button>
-              <button onclick="openEditNoteModal('${n.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit note"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              <button onclick="copyNoteBody('${n.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Copy"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
-              <button onclick="deleteNote('${n.id}')" class="p-1 text-stone-400 hover:text-red-500" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-            </div>
-          </div>
-          <p class="text-xs text-stone-600 whitespace-pre-wrap break-words flex-1">${n.body}</p>
-          <p class="text-[10px] text-stone-400">${n.createdAt || ''}</p>
-        </div>`).join('');
-    }
-
-    function renderMoney() {
-      const monthHeading = document.getElementById('current-month-heading');
-      if (monthHeading) monthHeading.textContent = `${appState.monthLabel} Snapshot`;
-
-      const trueSpend = appState.transactions.filter((t) => !t.isClaim && !t.isTransfer).reduce((s, t) => s + Number(t.amount || 0), 0);
-      const target = Number(appState.budgetTarget || 2500);
-      const pct = target > 0 ? Math.min(100, Math.round((trueSpend / target) * 100)) : 0;
-
-      const spendEl = document.getElementById('metric-true-spend');
-      if (spendEl) spendEl.textContent = fmtRM(trueSpend);
-      const targetEl = document.getElementById('metric-budget-target');
-      if (targetEl) targetEl.textContent = `/ ${fmtRM(target)}`;
-      const barEl = document.getElementById('budget-progress-bar');
-      if (barEl) barEl.style.width = `${pct}%`;
-
-      const pending = appState.paybacks.filter((p) => !p.settled);
-      const settled = appState.paybacks.filter((p) => p.settled);
-      const pendingTotal = pending.reduce((s, p) => s + Number(p.amount || 0), 0);
-
-      const pendEl = document.getElementById('metric-pending-payback');
-      if (pendEl) pendEl.textContent = fmtRM(pendingTotal);
-      const pendCountEl = document.getElementById('metric-pending-count');
-      if (pendCountEl) pendCountEl.textContent = `${pending.length} item${pending.length === 1 ? '' : 's'}`;
-
-      const isLiquidType = (type) => ['Bank / eWallet', 'Cash', 'Multi-Currency'].includes(type);
-      const bankTotal = appState.assets.filter((a) => isLiquidType(a.type)).reduce((s, a) => s + Number(a.balance || 0), 0);
-      const investTotal = appState.assets.filter((a) => !isLiquidType(a.type)).reduce((s, a) => s + Number(a.balance || 0), 0);
-      const grandTotal = bankTotal + investTotal;
-
-      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-      setTxt('metric-total-assets', fmtRM(grandTotal));
-      setTxt('metric-bank-total', fmtRM(bankTotal));
-      setTxt('metric-invest-total', fmtRM(investTotal));
-      setTxt('card-bank-subtotal', fmtRM(bankTotal));
-      setTxt('card-invest-subtotal', fmtRM(investTotal));
-
-      // Category breakdown with expandable sub-tags
-      const catEl = document.getElementById('category-breakdown-list');
-      if (catEl) {
-        catEl.innerHTML = appState.categories.map((c) => {
-          const catTxs = appState.transactions.filter((t) => !t.isClaim && !t.isTransfer && t.categoryId === c.id);
-          const total = catTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
-          const isOpen = !!expandedCategoryIds[c.id];
-          const tagsHtml = isOpen ? `
-            <div class="mt-2 pt-2 border-t border-sand-100 space-y-1.5 pl-6">
-              ${(c.tags || []).map((tg) => {
-                const tgTotal = catTxs.filter((t) => t.subTag === tg).reduce((s, t) => s + Number(t.amount || 0), 0);
-                return `
-                  <div class="flex items-center justify-between text-xs text-stone-600">
-                    <span class="truncate">${tg}</span>
-                    <div class="flex items-center gap-2 shrink-0">
-                      <span class="font-medium money-value">${fmtRM(tgTotal)}</span>
-                      <button type="button" onclick="event.stopPropagation(); openEditSubTagModal('${c.id}', '${tg.replace(/'/g, "\\'")}')" class="p-0.5 text-stone-400 hover:text-sage-600" title="Edit sub-tag"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-                    </div>
-                  </div>`;
-              }).join('')}
-              ${!(c.tags || []).length ? '<p class="text-[11px] text-stone-400 italic">No sub-tags yet.</p>' : ''}
-            </div>` : '';
-          return `
-            <div class="p-2.5 rounded-xl bg-cream/60 border border-sand-200/70">
-              <button type="button" onclick="toggleCategoryExpand('${c.id}')" class="w-full flex items-center justify-between text-left">
-                <span class="flex items-center gap-2 text-xs font-medium text-stone-700">
-                  <i data-lucide="${c.icon || 'tag'}" class="w-4 h-4 text-sage-600"></i>
-                  <span>${c.name}</span>
-                </span>
-                <span class="text-xs font-semibold text-stone-800 money-value">${fmtRM(total)}</span>
-              </button>
-              ${tagsHtml}
-            </div>`;
-        }).join('');
-      }
-
-      // Transactions list
-      const txEl = document.getElementById('transactions-list');
-      if (txEl) {
-        const q = getSearchQuery();
-        const txs = appState.transactions.filter((t) => !q || (t.desc || '').toLowerCase().includes(q) || (t.subTag || '').toLowerCase().includes(q));
-        txEl.innerHTML = txs.length ? txs.map((t) => {
-          if (t.isTransfer) {
-            return `
-              <div class="py-2.5 flex items-center justify-between gap-2">
-                <button type="button" onclick="openEditTxModal('${t.id}')" class="text-left min-w-0 flex-1">
-                  <p class="text-sm font-medium text-stone-800 truncate">${t.desc}</p>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-stone-400">
-                    <span>${t.date || ''}</span>
-                    <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-medium">Transfer</span>
-                  </div>
-                </button>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-sm font-semibold text-sky-700 money-value">${fmtRM(t.amount)}</span>
-                  <button type="button" onclick="openEditTxModal('${t.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit date or note"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                  <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1 text-stone-400 hover:text-red-500" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                </div>
-              </div>`;
-          }
-          const cat = appState.categories.find((c) => c.id === t.categoryId)?.name || 'Other';
-          return `
-            <div class="py-2.5 flex items-center justify-between gap-2">
-              <button type="button" onclick="openEditTxModal('${t.id}')" class="text-left min-w-0 flex-1">
-                <p class="text-sm font-medium text-stone-800 truncate">${t.desc}</p>
-                <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-stone-400">
-                  <span>${t.date || ''} · ${cat}</span>
-                  ${t.subTag ? `<span class="px-1.5 py-0.5 rounded bg-sage-50 text-sage-700 font-medium">${t.subTag}</span>` : ''}
-                </div>
-              </button>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-sm font-semibold text-stone-800 money-value">${fmtRM(t.amount)}</span>
-                <button type="button" onclick="openEditTxModal('${t.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1 text-stone-400 hover:text-red-500" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-              </div>
-            </div>`;
-        }).join('') : '<p class="text-xs text-stone-400 italic py-3">No entries logged this month.</p>';
-      }
-
-      // Subscriptions
-      const subsEl = document.getElementById('subscriptions-list');
-      if (subsEl) {
-        const monthlyBase = appState.subscriptions.reduce((s, x) => s + (x.cycle === 'Yearly' ? Number(x.amount || 0) / 12 : Number(x.amount || 0)), 0);
-        setTxt('subs-monthly-baseline', `${fmtRM(monthlyBase)}/mo`);
-        subsEl.innerHTML = appState.subscriptions.length ? appState.subscriptions.map((s) => `
-          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream/60 border border-sand-200/70">
-            <div class="min-w-0">
-              <p class="text-xs font-medium text-stone-800 truncate">${s.name}</p>
-              <p class="text-[10px] text-stone-400">${s.cycle || 'Monthly'}</p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs font-semibold text-stone-800 money-value">${fmtRM(s.amount)}</span>
-              <button type="button" onclick="logSubscriptionToEntries('${s.id}')" class="px-2 py-1 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-[10px] font-medium transition" title="Add to This Month's Entries">+ Log</button>
-              <button type="button" onclick="openEditSubModal('${s.id}')" class="p-1 text-stone-400 hover:text-sage-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-            </div>
-          </div>`).join('') : '<p class="text-xs text-stone-400 italic">No subscriptions added.</p>';
-      }
-
-      // Pending & settled paybacks
-      const pendListEl = document.getElementById('pending-payback-list');
-      if (pendListEl) {
-        pendListEl.innerHTML = pending.length ? pending.map((p) => `
-          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/60">
-            <div class="min-w-0">
-              <p class="text-xs font-medium text-stone-800 truncate">${p.desc}</p>
-              <p class="text-[10px] text-stone-400">${p.date || ''}</p>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <span class="text-xs font-semibold text-amber-800 money-value">${fmtRM(p.amount)}</span>
-              <button type="button" onclick="openEditPaybackModal('${p.id}')" class="p-1 text-stone-400 hover:text-sage-600"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-              <button type="button" onclick="openSettlePaybackModal('${p.id}')" class="px-2 py-1 rounded-lg bg-sage-600 text-white text-[10px] font-medium">Paid</button>
-            </div>
-          </div>`).join('') : '<p class="text-xs text-stone-400 italic">No pending claims.</p>';
-      }
-      const setListEl = document.getElementById('settled-payback-list');
-      if (setListEl) {
-        setListEl.innerHTML = settled.length ? settled.map((p) => `
-          <div class="flex items-center justify-between text-[11px] text-stone-400">
-            <span class="truncate">${p.desc} (${p.settledMethod || 'Paid'})</span>
-            <span class="money-value">${fmtRM(p.amount)}</span>
-          </div>`).join('') : '<p class="text-[11px] text-stone-400 italic">No settled history.</p>';
-      }
-
-      // Assets grid
-      const assetsEl = document.getElementById('assets-grid');
-      if (assetsEl) {
-        assetsEl.innerHTML = appState.assets.map((a, idx) => `
-          <div draggable="true" ondragstart="onAssetDragStart(event, ${idx})" ondragend="onAssetDragEnd(event)" ondragover="onAssetDragOver(event)" ondragleave="onAssetDragLeave(event)" ondrop="onAssetDrop(event, ${idx})" onclick="openEditAssetModal('${a.id}')" class="p-3 rounded-xl bg-cream/60 border border-sand-200 hover:border-sage-300 cursor-pointer transition">
-            <div class="flex items-start justify-between gap-1">
-              <p class="text-[10px] uppercase tracking-wider text-stone-400 truncate">${a.type || 'Account'}</p>
-              <div class="flex items-center gap-0.5 shrink-0">
-                <button type="button" onclick="moveAsset(${idx}, -1, event)" class="p-0.5 text-stone-300 hover:text-stone-600" title="Move left"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
-                <button type="button" onclick="moveAsset(${idx}, 1, event)" class="p-0.5 text-stone-300 hover:text-stone-600" title="Move right"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
-              </div>
-            </div>
-            <p class="text-xs font-medium text-stone-700 truncate mt-0.5">${a.name}</p>
-            <p class="text-sm font-bold text-stone-800 money-value mt-0.5">${fmtRM(a.balance)}</p>
-          </div>`).join('');
-      }
-
-      // Interest logs
-      const intTotal = appState.interestLogs.reduce((s, x) => s + Number(x.amount || 0), 0);
-      setTxt('metric-interest-total', `${intTotal >= 0 ? '+' : ''}${fmtRM(intTotal)}`);
-      const intListEl = document.getElementById('interest-logs-list');
-      if (intListEl) {
-        intListEl.innerHTML = appState.interestLogs.slice(0, 5).map((l) => `
-          <div class="flex items-center justify-between text-[11px] text-stone-500">
-            <span class="truncate">${l.source} · ${l.date || ''}</span>
-            <span class="money-value">${Number(l.amount) >= 0 ? '+' : ''}${fmtRM(l.amount)}</span>
-          </div>`).join('');
-      }
-    }
-
-    function renderArchives() {
-      const el = document.getElementById('archive-history-list');
-      if (!el) return;
-      el.innerHTML = appState.archives.length ? appState.archives.map((a) => `
-        <div class="p-3 rounded-xl bg-cream border border-sand-200 flex items-center justify-between">
-          <div>
-            <p class="text-sm font-semibold text-stone-800">${a.monthLabel}</p>
-            <p class="text-[11px] text-stone-400">${a.count || 0} entries</p>
-          </div>
-          <span class="text-sm font-bold text-sage-700 money-value">${fmtRM(a.totalSpend)}</span>
-        </div>`).join('') : '<p class="text-xs text-stone-400 italic py-4 text-center">No archived months yet.</p>';
-    }
-
-    function renderAll() {
-      renderTasks();
-      renderNotes();
-      renderMoney();
-      applySectionOrder();
-      wireSectionDragHandles();
-      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
-    }
-
-    window.clearGlobalSearch = function () {
-      const inp = document.getElementById('global-search');
-      if (inp) inp.value = '';
-      document.getElementById('clear-search-btn')?.classList.add('hidden');
-      renderAll();
-    };
-
-    function populateCategoryDropdown(selectId) {
-      const sel = document.getElementById(selectId);
-      if (!sel) return;
-      sel.innerHTML = appState.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
-    }
-
-    function populateAccountDropdown(selectId, includeNone = false) {
-      const sel = document.getElementById(selectId);
-      if (!sel) return;
-      const noneOpt = includeNone ? '<option value="">None (Skip balance update)</option>' : '';
-      sel.innerHTML = noneOpt + appState.assets.map((a) => `<option value="${a.id}">${a.name} (${fmtRM(a.balance)})</option>`).join('');
-    }
-
-    window.toggleCategoryExpand = function (catId) {
-      expandedCategoryIds[catId] = !expandedCategoryIds[catId];
-      renderMoney();
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    };
-
-    window.handleAddCustomSubTag = function (e) {
-      e.preventDefault();
-      const catId = document.getElementById('custom-tag-category-select').value;
-      const name = document.getElementById('custom-tag-name-input').value.trim();
-      const cat = appState.categories.find((c) => c.id === catId);
-      if (!cat || !name) return;
-      if (!Array.isArray(cat.tags)) cat.tags = [];
-      if (cat.tags.includes(name)) {
-        showToast('Sub-tag already exists in this category.', 'error');
-        return;
-      }
-      cat.tags.push(name);
-      expandedCategoryIds[catId] = true;
-      document.getElementById('custom-tag-name-input').value = '';
-      closeModal('custom-tag-modal');
-      saveState();
-      showToast(`Added "${name}" to ${cat.name}`, 'success');
-    };
-
-    // ==========================================
-    // DAILY TASKS & WEEKLY HABITS
-    // ==========================================
-    window.handleAddTask = function (e) {
-      e.preventDefault();
-      const input = document.getElementById('new-task-input');
-      const title = (input?.value || '').trim();
-      if (!title) return;
-      const context = document.getElementById('new-task-context')?.value || 'Work';
-      const horizon = document.getElementById('new-task-horizon')?.value || 'Today';
-      appState.tasks.unshift({
-        id: 't_' + Date.now() + Math.random().toString(36).slice(2, 5),
-        title,
-        context,
-        horizon,
-        done: false,
-        createdAt: new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
-      });
-      input.value = '';
-      saveState();
-      showToast(`Added to ${context} · ${horizon}`, 'success');
-    };
-
-    window.toggleTaskDone = function (id) {
-      const t = appState.tasks.find((x) => x.id === id);
-      if (!t) return;
-      t.done = !t.done;
-      saveState();
-    };
-
-    window.toggleTaskHorizon = function (id) {
-      const t = appState.tasks.find((x) => x.id === id);
-      if (!t) return;
-      t.horizon = t.horizon === 'Today' ? 'Later' : 'Today';
-      saveState();
-    };
-
-    window.deleteTask = function (id) {
-      appState.tasks = appState.tasks.filter((x) => x.id !== id);
-      saveState();
-    };
-
-    window.moveUnfinishedToLater = function () {
-      let moved = 0;
-      appState.tasks.forEach((t) => {
-        if (!t.done && t.horizon === 'Today') {
-          t.horizon = 'Later';
-          moved++;
-        }
-      });
-      saveState();
-      showToast(moved ? `Parked ${moved} task(s) to Later.` : 'No unfinished Today tasks.', 'info');
-    };
-
-    window.clearCompletedTasks = function () {
-      const before = appState.tasks.length;
-      appState.tasks = appState.tasks.filter((t) => !t.done);
-      saveState();
-      showToast(`Cleared ${before - appState.tasks.length} completed task(s).`, 'info');
-    };
-
-    window.handleAddHabit = function (e) {
-      e.preventDefault();
-      const name = document.getElementById('habit-name-input').value.trim();
-      const target = parseInt(document.getElementById('habit-target-input').value, 10) || 3;
-      if (!name) return;
-      appState.habits.push({ id: 'h_' + Date.now(), name, target, doneCount: 0 });
-      e.target.reset();
-      closeModal('habit-modal');
-      saveState();
-      showToast('Weekly habit added!', 'success');
-    };
-
-    window.toggleHabitBubble = function (id, bubbleIndex) {
-      const h = appState.habits.find((x) => x.id === id);
-      if (!h) return;
-      if (bubbleIndex < h.doneCount) {
-        h.doneCount = bubbleIndex;
-      } else {
-        h.doneCount = Math.min(h.target, bubbleIndex + 1);
-      }
-      saveState();
-    };
-
-    window.deleteHabit = function (id) {
-      appState.habits = appState.habits.filter((x) => x.id !== id);
-      saveState();
-    };
-
-    window.resetWeeklyHabits = function () {
-      appState.habits.forEach((h) => { h.doneCount = 0; });
-      saveState();
-      showToast('Weekly habits reset for the new week!', 'info');
-    };
-
-    // ==========================================
-    // QUICK SCRATCHPAD NOTES
-    // ==========================================
-    window.handleAddNote = function (e) {
-      e.preventDefault();
-      const title = document.getElementById('note-title-input').value.trim();
-      const body = document.getElementById('note-body-input').value.trim();
-      const tag = document.getElementById('note-tag-input').value || 'Work';
-      const pinned = !!document.getElementById('note-pinned-input').checked;
-      if (!body) return;
-      appState.notes.unshift({
-        id: 'n_' + Date.now() + Math.random().toString(36).slice(2, 5),
-        title,
-        body,
-        tag,
-        pinned,
-        createdAt: new Date().toLocaleString('en-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-      });
-      e.target.reset();
-      saveState();
-      showToast('Note saved!', 'success');
-    };
-
-    window.setNoteTagFilter = function (tag) {
-      noteTagFilter = tag;
-      document.querySelectorAll('.note-filter-btn').forEach((btn) => {
-        const active = btn.textContent.trim() === tag;
-        btn.className = active
-          ? 'note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-800 text-white'
-          : 'note-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sand-100 text-stone-600 hover:bg-sand-200';
-      });
-      renderNotes();
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    };
-
-    window.togglePinNote = function (id) {
-      const n = appState.notes.find((x) => x.id === id);
-      if (!n) return;
-      n.pinned = !n.pinned;
-      saveState();
-    };
-
-    window.copyNoteBody = function (id) {
-      const n = appState.notes.find((x) => x.id === id);
-      if (!n) return;
-      const ta = document.createElement('textarea');
-      ta.value = n.body;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Note copied to clipboard!', 'success');
-      } catch (err) {
-        showToast('Could not copy note.', 'error');
-      }
-      ta.remove();
-    };
-
-    window.deleteNote = function (id) {
-      appState.notes = appState.notes.filter((x) => x.id !== id);
-      saveState();
-    };
-
-    // Wire up global search
-    document.getElementById('global-search')?.addEventListener('input', (e) => {
-      document.getElementById('clear-search-btn')?.classList.toggle('hidden', !e.target.value);
-      renderAll();
-    });
-
-    // ==========================================
-    // FIREBASE CLOUD SYNC ENGINE
-    // ==========================================
-    function updateSyncStatusUI(connected, label = '') {
-      const statusEl = document.getElementById('sync-status-text');
-      const badge = document.getElementById('custom-fb-badge');
-      const title = document.getElementById('auth-modal-status-title');
-      const desc = document.getElementById('auth-modal-status-desc');
-      const disBtn = document.getElementById('disconnect-fb-btn');
-      const authLabel = document.getElementById('auth-btn-label');
-
-      if (connected) {
-        if (statusEl) {
-          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span><span>${label || 'Synced Live'}</span>`;
-        }
-        if (badge) {
-          badge.textContent = 'Connected';
-          badge.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
-        }
-        if (title) title.textContent = 'Synced Live (Firebase Cloud)';
-        if (desc) desc.textContent = 'Changes sync automatically across all devices using the same Room Key.';
-        if (disBtn) disBtn.classList.remove('hidden');
-        if (authLabel) authLabel.textContent = 'Synced';
-      } else {
-        if (statusEl) {
-          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span><span>${label || 'Session Mode'}</span>`;
-        }
-        if (badge) {
-          badge.textContent = 'Not Connected';
-          badge.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
-        }
-        if (title) title.textContent = 'Session Mode (Local Storage)';
-        if (desc) desc.textContent = 'Paste your personal Firebase config below to sync live across Windows PC, MacBook, iPad, and iPhone.';
-        if (disBtn) disBtn.classList.add('hidden');
-        if (authLabel) authLabel.textContent = 'Cloud Sync';
-      }
-    }
-
-    function parseFirebaseConfigInput(raw) {
-      if (!raw || typeof raw !== 'string') return null;
-      // Extract only the { ... } object assigned to firebaseConfig if import lines were included
-      let target = raw;
-      const cfgMatch = raw.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/);
-      if (cfgMatch) {
-        target = cfgMatch[1];
-      } else {
-        const first = raw.indexOf('{');
-        const last = raw.lastIndexOf('}');
-        if (first !== -1 && last > first) target = raw.slice(first, last + 1);
-      }
-      try {
-        return JSON.parse(target);
-      } catch (_) {
-        try {
-          // Convert JS object literal keys/quotes safely
-          const normalized = target
-            .replace(/\/\/.*$/gm, '')
-            .replace(/\/\*[\s\S]*?\*\//g, '')
-            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-            .replace(/'/g, '"')
-            .replace(/,\s*([}\]])/g, '$1');
-          return JSON.parse(normalized);
-        } catch (err) {
-          return null;
-        }
-      }
-    }
-
-    function populateAuthModal() {
-      const savedRoom = localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge';
-      const roomInp = document.getElementById('sync-room-key-input');
-      if (roomInp) roomInp.value = savedRoom;
-
-      const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
-      const cfgInp = document.getElementById('custom-firebase-input');
-      if (cfgInp && savedCfg && !cfgInp.value) {
-        cfgInp.value = savedCfg;
-      }
-
-      const uidEl = document.getElementById('auth-uid-display');
-      if (uidEl) {
-        uidEl.textContent = fbUser ? `Room: ${savedRoom} · UID: ${fbUser.uid}` : '';
-      }
-
-      const hasPin = !!localStorage.getItem(PIN_STORAGE_KEY);
-      const rmPinBtn = document.getElementById('remove-pin-btn');
-      if (rmPinBtn) rmPinBtn.classList.toggle('hidden', !hasPin);
-
-      updateGeminiKeyBadge();
-      updateSyncStatusUI(!!(fbDb && fbUser));
-    }
-
-    async function pushStateToCloud() {
-      if (!fbDb || !fbUser) return;
-      const room = (localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge').trim();
-      try {
-        await setDoc(doc(fbDb, 'life_bridge_rooms', room), {
-          state: appState,
-          updatedAt: appState.updatedAt || Date.now(),
-          updatedBy: fbUser.uid
-        }, { merge: true });
-      } catch (err) {
-        console.warn('Cloud push error:', err);
-      }
-    }
-
-    async function connectToFirebase(cfgObj, roomKey) {
-      try {
-        if (fbUnsub) {
-          fbUnsub();
-          fbUnsub = null;
-        }
-        const existing = getApps().find((a) => a.name === 'lifeBridgeCustom');
-        if (existing) {
-          await deleteApp(existing).catch(() => {});
-        }
-        fbApp = initializeApp(cfgObj, 'lifeBridgeCustom');
-        fbAuth = getAuth(fbApp);
-        fbDb = getFirestore(fbApp);
-
-        updateSyncStatusUI(false, 'Connecting...');
-
-        const cred = await signInAnonymously(fbAuth);
-        fbUser = cred.user;
-
-        const roomRef = doc(fbDb, 'life_bridge_rooms', roomKey);
-        const snap = await getDoc(roomRef);
-        if (snap.exists() && snap.data()?.state) {
-          const remoteState = snap.data().state;
-          const remoteTs = Number(remoteState.updatedAt || snap.data().updatedAt || 0);
-          const localTs = Number(appState.updatedAt || 0);
-          if (remoteTs >= localTs) {
-            isApplyingRemote = true;
-            appState = { ...getDefaultState(), ...remoteState };
-            localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(appState));
-            renderAll();
-            isApplyingRemote = false;
-          } else {
-            await pushStateToCloud();
-          }
-        } else {
-          await pushStateToCloud();
-        }
-
-        fbUnsub = onSnapshot(roomRef, (docSnap) => {
-          if (!docSnap.exists() || !docSnap.data()?.state) return;
-          const remoteState = docSnap.data().state;
-          const remoteTs = Number(remoteState.updatedAt || docSnap.data().updatedAt || 0);
-          const localTs = Number(appState.updatedAt || 0);
-          if (remoteTs > localTs) {
-            isApplyingRemote = true;
-            appState = { ...getDefaultState(), ...remoteState };
-            localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(appState));
-            renderAll();
-            isApplyingRemote = false;
-          }
-        });
-
-        updateSyncStatusUI(true, 'Synced Live');
-        const uidEl = document.getElementById('auth-uid-display');
-        if (uidEl) uidEl.textContent = `Room: ${roomKey} · UID: ${fbUser.uid}`;
-      } catch (err) {
-        console.error('Firebase connection failed:', err);
-        updateSyncStatusUI(false, 'Sync Error');
-        showToast('Could not connect to Firebase. Check config & rules.', 'error');
-      }
-    }
-
-    function initCloudSync() {
-      const savedCfgStr = localStorage.getItem(FB_CONFIG_KEY);
-      const savedRoom = (localStorage.getItem(FB_ROOM_KEY) || 'jh_life_bridge').trim();
-      if (!savedCfgStr) {
-        updateSyncStatusUI(false, 'Session Mode');
-        return;
-      }
-      const cfgObj = parseFirebaseConfigInput(savedCfgStr);
-      if (cfgObj && cfgObj.apiKey && cfgObj.projectId) {
-        connectToFirebase(cfgObj, savedRoom);
-      } else {
-        updateSyncStatusUI(false, 'Session Mode');
-      }
-    }
-
-    window.saveCustomFirebaseConfig = async function () {
-      const raw = document.getElementById('custom-firebase-input')?.value.trim() || '';
-      const room = (document.getElementById('sync-room-key-input')?.value || 'jh_life_bridge').trim();
-      const cfgObj = parseFirebaseConfigInput(raw);
-      if (!cfgObj || !cfgObj.apiKey || !cfgObj.projectId) {
-        showToast('Invalid firebaseConfig. Copy the full { ... } block from Firebase.', 'error');
-        return;
-      }
-      localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfgObj));
-      localStorage.setItem(FB_ROOM_KEY, room);
-      await connectToFirebase(cfgObj, room);
-      showToast('Connected & Synced Live!', 'success');
-    };
-
-    window.disconnectCustomFirebase = async function () {
-      if (fbUnsub) {
-        fbUnsub();
-        fbUnsub = null;
-      }
-      fbDb = null;
-      fbUser = null;
-      localStorage.removeItem(FB_CONFIG_KEY);
-      updateSyncStatusUI(false, 'Session Mode');
-      showToast('Disconnected from Cloud Sync.', 'info');
-    };
-
-    // ==========================================
-    // 4-DIGIT PIN LOCK ENGINE
-    // ==========================================
-    function updatePinHeaderUI() {
-      const hasPin = !!localStorage.getItem(PIN_STORAGE_KEY);
-      const lbl = document.getElementById('pin-header-label');
-      if (lbl) lbl.textContent = hasPin ? 'Lock' : 'Set PIN';
-      const rmBtn = document.getElementById('remove-pin-btn');
-      if (rmBtn) rmBtn.classList.toggle('hidden', !hasPin);
-    }
-
-    function renderPinDots() {
-      const dots = document.querySelectorAll('#pin-dots span');
-      dots.forEach((dot, idx) => {
-        dot.className = idx < pinBuffer.length
-          ? 'w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-sage-600 transition-all'
-          : 'w-3.5 h-3.5 rounded-full border-2 border-sage-600 bg-transparent transition-all';
-      });
-    }
-
-    window.lockAppNow = function () {
-      pinMode = 'unlock';
-      pinBuffer = '';
-      renderPinDots();
-      document.getElementById('pin-overlay-title').textContent = 'Desk & Life Bridge';
-      document.getElementById('pin-overlay-subtitle').textContent = 'Enter your 4-digit PIN to unlock';
-      document.getElementById('pin-error-msg').textContent = '';
-      document.getElementById('pin-cancel-btn').classList.add('invisible');
-      document.getElementById('pin-lock-overlay').classList.remove('hidden');
-    };
-
-    window.openPinSetup = function () {
-      closeModal('auth-modal');
-      pinMode = 'setup1';
-      pinBuffer = '';
-      pinTempSetup = '';
-      renderPinDots();
-      document.getElementById('pin-overlay-title').textContent = 'Set 4-Digit PIN';
-      document.getElementById('pin-overlay-subtitle').textContent = 'Choose a new 4-digit PIN';
-      document.getElementById('pin-error-msg').textContent = '';
-      document.getElementById('pin-cancel-btn').classList.remove('invisible');
-      document.getElementById('pin-lock-overlay').classList.remove('hidden');
-    };
-
-    window.handlePinHeaderClick = function () {
-      if (localStorage.getItem(PIN_STORAGE_KEY)) {
-        window.lockAppNow();
-      } else {
-        window.openPinSetup();
-      }
-    };
-
-    window.cancelPinSetup = function () {
-      if (pinMode === 'unlock') return;
-      document.getElementById('pin-lock-overlay').classList.add('hidden');
-      pinBuffer = '';
-      renderPinDots();
-    };
-
-    window.removeAppPin = function () {
-      localStorage.removeItem(PIN_STORAGE_KEY);
-      updatePinHeaderUI();
-      showToast('PIN lock removed.', 'info');
-    };
-
-    window.pressPinDigit = function (d) {
-      if (pinBuffer.length >= 4) return;
-      pinBuffer += String(d);
-      document.getElementById('pin-error-msg').textContent = '';
-      renderPinDots();
-      if (pinBuffer.length === 4) {
-        setTimeout(() => {
-          if (pinMode === 'unlock') {
-            const saved = localStorage.getItem(PIN_STORAGE_KEY);
-            if (pinBuffer === saved) {
-              document.getElementById('pin-lock-overlay').classList.add('hidden');
-              pinBuffer = '';
-            } else {
-              document.getElementById('pin-error-msg').textContent = 'Incorrect PIN. Try again.';
-              pinBuffer = '';
-            }
-            renderPinDots();
-          } else if (pinMode === 'setup1') {
-            pinTempSetup = pinBuffer;
-            pinBuffer = '';
-            pinMode = 'setup2';
-            document.getElementById('pin-overlay-subtitle').textContent = 'Re-enter your 4-digit PIN to confirm';
-            renderPinDots();
-          } else if (pinMode === 'setup2') {
-            if (pinBuffer === pinTempSetup) {
-              localStorage.setItem(PIN_STORAGE_KEY, pinBuffer);
-              document.getElementById('pin-lock-overlay').classList.add('hidden');
-              updatePinHeaderUI();
-              showToast('4-digit PIN saved!', 'success');
-            } else {
-              document.getElementById('pin-error-msg').textContent = 'PINs do not match. Try again.';
-              pinMode = 'setup1';
-              pinTempSetup = '';
-              document.getElementById('pin-overlay-subtitle').textContent = 'Choose a new 4-digit PIN';
-            }
-            pinBuffer = '';
-            renderPinDots();
-          }
-        }, 120);
-      }
-    };
-
-    window.backspacePinDigit = function () {
-      pinBuffer = pinBuffer.slice(0, -1);
-      renderPinDots();
-    };
-
-    document.addEventListener('keydown', (e) => {
-      const overlay = document.getElementById('pin-lock-overlay');
-      if (!overlay || overlay.classList.contains('hidden')) return;
-      if (e.key >= '0' && e.key <= '9') {
-        window.pressPinDigit(e.key);
-      } else if (e.key === 'Backspace') {
-        window.backspacePinDigit();
-      } else if (e.key === 'Escape' && pinMode !== 'unlock') {
-        window.cancelPinSetup();
-      }
-    });
-
-    // ==========================================
-    // SELF-CONTAINED PWA ENGINE (PNG ICON, MANIFEST, SERVICE WORKER & INSTALL PROMPT)
-    // ==========================================
-    let deferredInstallPrompt = null;
-
-    function setupSelfContainedPWA() {
-      try {
-        // 1. Render crisp 512x512 PNG App Icon via offscreen HTML5 Canvas (#2D4A3E rounded square + white compass emblem)
-        const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 512;
-        const ctx = canvas.getContext('2d');
-
-        // Rounded background (#2D4A3E)
-        const r = 112;
-        ctx.fillStyle = '#2D4A3E';
-        ctx.beginPath();
-        ctx.moveTo(r, 0);
-        ctx.lineTo(512 - r, 0);
-        ctx.quadraticCurveTo(512, 0, 512, r);
-        ctx.lineTo(512, 512 - r);
-        ctx.quadraticCurveTo(512, 512, 512 - r, 512);
-        ctx.lineTo(r, 512);
-        ctx.quadraticCurveTo(0, 512, 0, 512 - r);
-        ctx.lineTo(0, r);
-        ctx.quadraticCurveTo(0, 0, r, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        // Outer compass ring
-        ctx.strokeStyle = '#FAF8F5';
-        ctx.lineWidth = 22;
-        ctx.beginPath();
-        ctx.arc(256, 256, 138, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Compass needle / bridge diamond
-        ctx.fillStyle = '#FAF8F5';
-        ctx.beginPath();
-        ctx.moveTo(256, 152);
-        ctx.lineTo(302, 256);
-        ctx.lineTo(256, 360);
-        ctx.lineTo(210, 256);
-        ctx.closePath();
-        ctx.fill();
-
-        // Center pivot dot
-        ctx.fillStyle = '#2D4A3E';
-        ctx.beginPath();
-        ctx.arc(256, 256, 18, 0, Math.PI * 2);
-        ctx.fill();
-
-        const pngDataUrl = canvas.toDataURL('image/png');
-
-        // Inject Apple Touch Icon for iPhone & iPad Home Screen
-        const appleIconLink = document.getElementById('pwa-apple-icon');
-        if (appleIconLink) appleIconLink.href = pngDataUrl;
-
-        // 2. Inject Dynamic Standalone Web App Manifest
-        const manifestObj = {
-          name: 'Desk & Life Bridge',
-          short_name: 'Life Bridge',
-          description: 'Calm cross-device daily tasks, scratchpad, and RM money snapshot.',
-          start_url: window.location.href.split('#')[0],
-          scope: './',
-          display: 'standalone',
-          orientation: 'any',
-          theme_color: '#2D4A3E',
-          background_color: '#FAF8F5',
-          icons: [
-            { src: pngDataUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: pngDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
-
-        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-        const manifestUrl = URL.createObjectURL(manifestBlob);
-        const manifestLink = document.getElementById('pwa-manifest-link');
-        if (manifestLink) manifestLink.href = manifestUrl;
-
-        // 3. Register Inline Service Worker (when served over HTTPS) for offline/travel caching
-        if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
-          const swCode = `
-            const CACHE_NAME = 'life-bridge-shell-v1';
-            self.addEventListener('install', (event) => {
-              self.skipWaiting();
-              event.waitUntil(
-                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
-              );
-            });
-            self.addEventListener('activate', (event) => {
-              event.waitUntil(self.clients.claim());
-            });
-            self.addEventListener('fetch', (event) => {
-              if (event.request.method !== 'GET') return;
-              event.respondWith(
-                fetch(event.request)
-                  .then((response) => {
-                    if (response && response.status === 200) {
-                      const clone = response.clone();
-                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-                    }
-                    return response;
-                  })
-                  .catch(() => caches.match(event.request))
-              );
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          const swUrl = URL.createObjectURL(swBlob);
-          navigator.serviceWorker.register(swUrl).catch(() => {});
-        }
-      } catch (err) {
-        console.warn('PWA setup notice:', err);
-      }
-    }
-
-    // Listen for Desktop/Android PWA Install Prompt
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const installBtn = document.getElementById('pwa-install-btn');
-      if (installBtn) {
-        installBtn.classList.remove('hidden');
-        installBtn.classList.add('flex');
-      }
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      const installBtn = document.getElementById('pwa-install-btn');
-      if (installBtn) {
-        installBtn.classList.add('hidden');
-        installBtn.classList.remove('flex');
-      }
-      showToast('Desk & Life Bridge installed as an app!', 'success');
-    });
-
-    window.triggerPwaInstall = async function () {
-      if (!deferredInstallPrompt) {
-        showToast('Use your browser menu → "Add to Home Screen" or "Install App".', 'info');
-        return;
-      }
-      deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice;
-      if (outcome === 'accepted') {
-        deferredInstallPrompt = null;
-        const installBtn = document.getElementById('pwa-install-btn');
-        if (installBtn) {
-          installBtn.classList.add('hidden');
-          installBtn.classList.remove('flex');
-        }
-      }
-    };
-
-    window.onload = function () {
-      loadLocalState();
-      renderAll();
-      setupSelfContainedPWA();
-      if (typeof lucide !== 'undefined' && lucide.createIcons) {
-        lucide.createIcons();
-      }
-      if (typeof updatePinHeaderUI === 'function') {
-        updatePinHeaderUI();
-      }
-      if (typeof PIN_STORAGE_KEY !== 'undefined' && localStorage.getItem(PIN_STORAGE_KEY) && typeof lockAppNow === 'function') {
-        lockAppNow();
-      }
-      if (typeof initCloudSync === 'function') {
-        initCloudSync();
-      }
-    };
-  </script>
-</body>
-</html>
+<!-- ... existing code ... -->
