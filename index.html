@@ -324,7 +324,7 @@
       <!-- TAB 1: DAILY TASKS                         -->
       <!-- ========================================== -->
       <section id="view-tasks" class="space-y-6">
-      <!-- Daily Reminder / Quote Banner -->
+        <!-- Daily Reminder / Quote Banner -->
         <div class="bg-sage-50/70 rounded-2xl border border-sage-200/80 px-4 py-3 flex items-center gap-3 shadow-2xs">
           <div class="w-8 h-8 rounded-xl bg-white border border-sage-200/70 text-sage-600 flex items-center justify-center shrink-0">
             <i data-lucide="quote" class="w-4 h-4"></i>
@@ -690,10 +690,9 @@
               <div class="flex items-center justify-between gap-2 mb-3">
                 <div>
                   <h3 class="text-sm font-semibold text-stone-800">Spending by Category & Sub-Tags</h3>
-                  <p class="text-[11px] text-stone-400">Tap any category to expand sub-tags</p>
+                  <p class="text-[11px] text-stone-400">Tap any category to expand sub-tags · Drag or use arrows to reorder</p>
                 </div>
-                
-                  <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5">
                   <button
                     type="button"
                     onclick="openAddCategoryModal()"
@@ -989,7 +988,6 @@
     </div>
   </div>
 
-  <!-- ========================================== -->
   <!-- 2. Add / Edit Account & Asset Modal -->
   <div id="asset-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
@@ -1254,7 +1252,8 @@
       </form>
     </div>
   </div>
-<!-- Add / Edit Main Category Modal -->
+
+  <!-- Add / Edit Main Category Modal -->
   <div id="category-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between pb-2 border-b border-sand-100">
@@ -1267,7 +1266,7 @@
           <label class="block text-xs text-stone-500 mb-1">Category Name</label>
           <input type="text" id="edit-cat-name" required placeholder="e.g., Pets, Hobbies, Education" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
         </div>
-       <div>
+        <div>
           <div class="flex items-center justify-between mb-1">
             <label class="text-xs text-stone-500">Icon (any Lucide icon name or emoji)</label>
             <a href="https://lucide.dev/icons" target="_blank" class="text-[11px] text-sage-600 hover:underline font-medium">Browse 1,500+ icons ↗</a>
@@ -1324,6 +1323,7 @@
       </form>
     </div>
   </div>
+
   <!-- 10. Budget Target, Archive & Reset Month Modals -->
   <div id="budget-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
@@ -1482,6 +1482,8 @@
       </form>
     </div>
   </div>
+
+  <!-- ========================================== -->
   <!-- APPLICATION LOGIC & FIREBASE SYNC          -->
   <!-- ========================================== -->
   <script type="module">
@@ -1489,9 +1491,6 @@
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // ==========================================
-    // REORDERABLE BLOCKS & CARDS (DESKTOP DRAG-DROP + MOBILE ARROWS)
-    // ==========================================
     const STATE_STORAGE_KEY = 'life_bridge_state_v2';
     const PIN_STORAGE_KEY = 'life_bridge_pin_v1';
     const FB_CONFIG_KEY = 'life_bridge_fb_config_v1';
@@ -1544,6 +1543,7 @@
     let assetsBlurOn = false;
     let noteTagFilter = 'All';
     let expandedCategoryIds = {};
+    let showAllTransactions = false;
     let pendingParsedItems = [];
     let pinMode = 'unlock';
     let pinBuffer = '';
@@ -1554,6 +1554,48 @@
     let fbUser = null;
     let fbUnsub = null;
     let isApplyingRemote = false;
+
+    window.toggleShowAllTransactions = function () {
+      showAllTransactions = !showAllTransactions;
+      renderMoney();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    };
+
+    let draggedCatIndex = null;
+    window.onCatDragStart = function (e, idx) {
+      e.stopPropagation();
+      draggedCatIndex = idx;
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.classList.add('opacity-50');
+    };
+    window.onCatDragEnd = function (e) {
+      e.stopPropagation();
+      e.currentTarget.classList.remove('opacity-50');
+      draggedCatIndex = null;
+    };
+    window.onCatDragOver = function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+    };
+    window.onCatDrop = function (e, targetIdx) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (draggedCatIndex === null || draggedCatIndex === targetIdx) return;
+      const [moved] = appState.categories.splice(draggedCatIndex, 1);
+      appState.categories.splice(targetIdx, 0, moved);
+      draggedCatIndex = null;
+      saveState();
+    };
+    window.moveCategoryStep = function (idx, dir, e) {
+      if (e) e.stopPropagation();
+      const target = idx + dir;
+      if (target < 0 || target >= appState.categories.length) return;
+      const tmp = appState.categories[idx];
+      appState.categories[idx] = appState.categories[target];
+      appState.categories[target] = tmp;
+      saveState();
+    };
 
     let dragCtx = { type: null, id: null };
 
@@ -1628,7 +1670,6 @@
     };
 
     function applySectionOrder() {
-      // Reorder Money Left & Right blocks
       const moneyGrid = document.querySelector('#view-money .lg\\:grid-cols-12');
       if (moneyGrid) {
         const leftCol = moneyGrid.children[0];
@@ -1649,7 +1690,6 @@
           getOrderList('moneyRight').forEach((k) => { if (mapR[k]) rightCol.appendChild(mapR[k]); });
         }
       }
-      // Reorder Task columns (Work vs Personal)
       const taskGrid = document.querySelector('#view-tasks .lg\\:grid-cols-2');
       if (taskGrid) {
         const workCol = document.getElementById('work-today-list')?.closest('.bg-white');
@@ -1714,9 +1754,6 @@
       }
     }
 
-    // ==========================================
-    // TOAST & MODAL HELPERS
-    // ==========================================
     window.showToast = function (msg, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -1772,9 +1809,6 @@
       if (el) el.classList.add('hidden');
     };
 
-    // ==========================================
-    // NAVIGATION & VIEW MODES
-    // ==========================================
     window.switchTab = function (tab) {
       currentTab = tab;
       ['tasks', 'scratchpad', 'money'].forEach((t) => {
@@ -1848,7 +1882,6 @@
       }
       const idx = cat.tags.indexOf(oldName);
       if (idx !== -1) cat.tags[idx] = newName;
-      // Update any existing transactions using this sub-tag
       appState.transactions.forEach((t) => {
         if (t.categoryId === catId && t.subTag === oldName) {
           t.subTag = newName;
@@ -1928,7 +1961,6 @@
       showToast(`Logged "${s.name}" (${fmtRM(s.amount)}) to entries!`, 'success');
     };
 
-    // Edit Transaction Entry
     window.openEditTxModal = function (id) {
       const t = appState.transactions.find((x) => x.id === id);
       if (!t) return;
@@ -1979,7 +2011,6 @@
       closeModal('edit-tx-modal');
     };
 
-    // Edit Task
     window.openEditTaskModal = function (id) {
       const t = appState.tasks.find((x) => x.id === id);
       if (!t) return;
@@ -2008,7 +2039,6 @@
       closeModal('edit-task-modal');
     };
 
-    // Edit Note
     window.openEditNoteModal = function (id) {
       const n = appState.notes.find((x) => x.id === id);
       if (!n) return;
@@ -2037,7 +2067,6 @@
       closeModal('edit-note-modal');
     };
 
-    // Edit Habit
     window.openEditHabitModal = function (id) {
       const h = appState.habits.find((x) => x.id === id);
       if (!h) return;
@@ -2065,7 +2094,6 @@
       closeModal('edit-habit-modal');
     };
 
-    // Edit Payback Claim
     window.openEditPaybackModal = function (id) {
       const p = appState.paybacks.find((x) => x.id === id);
       if (!p) return;
@@ -2328,7 +2356,6 @@
       showToast('Month archived & started fresh!', 'success');
     };
 
-    // Quick Parse & Log Expense Modal
     let currentReceiptBase64 = '';
     let currentReceiptMime = 'image/jpeg';
 
@@ -2585,55 +2612,6 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
       saveState();
     };
 
-    window.populateEditTxSubTags = function (selectedTag = '') {
-      const catId = document.getElementById('edit-tx-cat').value;
-      const cat = appState.categories.find((c) => c.id === catId);
-      const sel = document.getElementById('edit-tx-subtag');
-      if (!sel) return;
-      const tags = (cat && Array.isArray(cat.tags)) ? cat.tags : [];
-      sel.innerHTML = '<option value="">-- No Sub-Tag --</option>' +
-        tags.map((t) => `<option value="${t}" ${t === selectedTag ? 'selected' : ''}>${t}</option>`).join('');
-    };
-
-    window.openEditTransactionModal = function (id) {
-      const t = appState.transactions.find((x) => x.id === id);
-      if (!t) return;
-      document.getElementById('edit-tx-id').value = t.id;
-      document.getElementById('edit-tx-desc').value = t.desc || '';
-      document.getElementById('edit-tx-amount').value = Number(t.amount || 0).toFixed(2);
-      document.getElementById('edit-tx-date').value = t.date || '';
-      populateCategoryDropdown('edit-tx-cat');
-      document.getElementById('edit-tx-cat').value = t.categoryId || 'other';
-      populateEditTxSubTags(t.subTag || '');
-      openModal('edit-tx-modal');
-    };
-
-    window.handleUpdateTransaction = function (e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-tx-id').value;
-      const t = appState.transactions.find((x) => x.id === id);
-      if (!t) return;
-      t.desc = document.getElementById('edit-tx-desc').value.trim();
-      t.amount = parseFloat(document.getElementById('edit-tx-amount').value) || 0;
-      t.date = document.getElementById('edit-tx-date').value.trim() || t.date;
-      t.categoryId = document.getElementById('edit-tx-cat').value || 'other';
-      t.subTag = document.getElementById('edit-tx-subtag').value || '';
-      closeModal('edit-tx-modal');
-      saveState();
-      showToast('Entry updated!', 'success');
-    };
-
-    window.deleteEditingTransaction = function () {
-      const id = document.getElementById('edit-tx-id').value;
-      appState.transactions = appState.transactions.filter((t) => t.id !== id);
-      closeModal('edit-tx-modal');
-      saveState();
-      showToast('Entry deleted.', 'info');
-    };
-
-    // ==========================================
-    // BACKUP / EXPORT / SAMPLE DATA
-    // ==========================================
     window.clearSampleData = function () {
       appState.sampleCleared = true;
       appState.tasks = [];
@@ -2684,9 +2662,6 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
       reader.readAsText(file);
     };
 
-    // ==========================================
-    // RENDERERS
-    // ==========================================
     function getSearchQuery() {
       return (document.getElementById('global-search')?.value || '').trim().toLowerCase();
     }
@@ -2727,7 +2702,6 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
       document.getElementById('badge-tasks').textContent = workActive + persActive;
       document.getElementById('mob-badge-tasks').textContent = workActive + persActive;
 
-      // Habits
       const habitsEl = document.getElementById('weekly-habits-list');
       if (habitsEl) {
         habitsEl.innerHTML = appState.habits.length ? appState.habits.map((h) => {
@@ -2827,10 +2801,10 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
       setTxt('card-bank-subtotal', fmtRM(bankTotal));
       setTxt('card-invest-subtotal', fmtRM(investTotal));
 
-      // Category breakdown with expandable sub-tags
+      // Category breakdown with expandable sub-tags + reorder (drag & drop + up/down arrows)
       const catEl = document.getElementById('category-breakdown-list');
       if (catEl) {
-        catEl.innerHTML = appState.categories.map((c) => {
+        catEl.innerHTML = appState.categories.map((c, catIdx) => {
           const catTxs = appState.transactions.filter((t) => !t.isClaim && !t.isTransfer && t.categoryId === c.id);
           const total = catTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
           const isOpen = !!expandedCategoryIds[c.id];
@@ -2850,30 +2824,43 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
               ${!(c.tags || []).length ? '<p class="text-[11px] text-stone-400 italic">No sub-tags yet.</p>' : ''}
             </div>` : '';
           return `
-            <div class="p-2.5 rounded-xl bg-cream/60 border border-sand-200/70">
+            <div draggable="true" ondragstart="onCatDragStart(event, ${catIdx})" ondragend="onCatDragEnd(event)" ondragover="onCatDragOver(event)" ondrop="onCatDrop(event, ${catIdx})" class="p-2.5 rounded-xl bg-cream/60 border border-sand-200/70">
               <div class="flex items-center justify-between gap-2">
                 <button type="button" onclick="toggleCategoryExpand('${c.id}')" class="flex-1 flex items-center justify-between text-left min-w-0">
                   <span class="flex items-center gap-2 text-xs font-medium text-stone-700 truncate">
                     ${/^[a-z0-9-]+$/i.test(c.icon || 'tag')
-  ? `<i data-lucide="${c.icon || 'tag'}" class="w-4 h-4 text-sage-600 shrink-0"></i>`
-  : `<span class="text-sm leading-none shrink-0">${c.icon}</span>`}
+                      ? `<i data-lucide="${c.icon || 'tag'}" class="w-4 h-4 text-sage-600 shrink-0"></i>`
+                      : `<span class="text-sm leading-none shrink-0">${c.icon}</span>`}
                     <span class="truncate">${c.name}</span>
                   </span>
                   <span class="text-xs font-semibold text-stone-800 money-value shrink-0">${fmtRM(total)}</span>
                 </button>
-                <button type="button" onclick="event.stopPropagation(); openEditCategoryModal('${c.id}')" class="p-1 text-stone-400 hover:text-sage-600 shrink-0" title="Edit category"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <button type="button" onclick="moveCategoryStep(${catIdx}, -1, event)" class="p-0.5 text-stone-300 hover:text-stone-600" title="Move up"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" onclick="moveCategoryStep(${catIdx}, 1, event)" class="p-0.5 text-stone-300 hover:text-stone-600" title="Move down"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" onclick="event.stopPropagation(); openEditCategoryModal('${c.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit category"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                </div>
               </div>
               ${tagsHtml}
             </div>`;
         }).join('');
       }
 
-      // Transactions list
+      // Transactions list (Today & Yesterday by default + See full list toggle)
       const txEl = document.getElementById('transactions-list');
       if (txEl) {
         const q = getSearchQuery();
         const txs = appState.transactions.filter((t) => !q || (t.desc || '').toLowerCase().includes(q) || (t.subTag || '').toLowerCase().includes(q));
-        txEl.innerHTML = txs.length ? txs.map((t) => {
+        const todayStr = new Date().toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
+        const ytdDate = new Date();
+        ytdDate.setDate(ytdDate.getDate() - 1);
+        const ytdStr = ytdDate.toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
+        const visibleTxs = (q || showAllTransactions)
+          ? txs
+          : txs.filter((t) => t.date === todayStr || t.date === ytdStr);
+        const hiddenCount = txs.length - visibleTxs.length;
+
+        txEl.innerHTML = visibleTxs.length ? visibleTxs.map((t) => {
           if (t.isTransfer) {
             return `
               <div class="py-2.5 flex items-center justify-between gap-2">
@@ -2907,7 +2894,16 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
                 <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1 text-stone-400 hover:text-red-500" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>`;
-        }).join('') : '<p class="text-xs text-stone-400 italic py-3">No entries logged this month.</p>';
+        }).join('') : '<p class="text-xs text-stone-400 italic py-3">No entries for today or yesterday.</p>';
+
+        if (!q && (hiddenCount > 0 || showAllTransactions) && txs.length > 0) {
+          txEl.innerHTML += `
+            <div class="pt-3 text-center">
+              <button type="button" onclick="toggleShowAllTransactions()" class="px-4 py-1.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs font-medium transition">
+                ${showAllTransactions ? 'Show Today & Yesterday only' : `See full list (${hiddenCount} older)`}
+              </button>
+            </div>`;
+        }
       }
 
       // Subscriptions
@@ -2996,7 +2992,8 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
           <span class="text-sm font-bold text-sage-700 money-value">${fmtRM(a.totalSpend)}</span>
         </div>`).join('') : '<p class="text-xs text-stone-400 italic py-4 text-center">No archived months yet.</p>';
     }
-window.saveDailyReminder = function (val) {
+
+    window.saveDailyReminder = function (val) {
       appState.dailyReminder = (val || '').trim();
       saveState();
       showToast('Reminder saved!', 'success');
@@ -3008,8 +3005,8 @@ window.saveDailyReminder = function (val) {
         inp.value = appState.dailyReminder || '';
       }
     }
-   
-      function renderAll() {
+
+    function renderAll() {
       renderTasks();
       renderDailyReminder();
       renderNotes();
@@ -3044,7 +3041,8 @@ window.saveDailyReminder = function (val) {
       renderMoney();
       if (typeof lucide !== 'undefined') lucide.createIcons();
     };
-window.openAddCategoryModal = function () {
+
+    window.openAddCategoryModal = function () {
       document.getElementById('edit-cat-id').value = '';
       document.getElementById('edit-cat-name').value = '';
       document.getElementById('edit-cat-icon').value = 'tag';
@@ -3103,6 +3101,7 @@ window.openAddCategoryModal = function () {
       saveState();
       showToast(`Removed category "${cat?.name || ''}"`, 'info');
     };
+
     window.handleAddCustomSubTag = function (e) {
       e.preventDefault();
       const catId = document.getElementById('custom-tag-category-select').value;
@@ -3122,9 +3121,6 @@ window.openAddCategoryModal = function () {
       showToast(`Added "${name}" to ${cat.name}`, 'success');
     };
 
-    // ==========================================
-    // DAILY TASKS & WEEKLY HABITS
-    // ==========================================
     window.handleAddTask = function (e) {
       e.preventDefault();
       const input = document.getElementById('new-task-input');
@@ -3217,9 +3213,6 @@ window.openAddCategoryModal = function () {
       showToast('Weekly habits reset for the new week!', 'info');
     };
 
-    // ==========================================
-    // QUICK SCRATCHPAD NOTES
-    // ==========================================
     window.handleAddNote = function (e) {
       e.preventDefault();
       const title = document.getElementById('note-title-input').value.trim();
@@ -3280,15 +3273,11 @@ window.openAddCategoryModal = function () {
       saveState();
     };
 
-    // Wire up global search
     document.getElementById('global-search')?.addEventListener('input', (e) => {
       document.getElementById('clear-search-btn')?.classList.toggle('hidden', !e.target.value);
       renderAll();
     });
 
-    // ==========================================
-    // FIREBASE CLOUD SYNC ENGINE
-    // ==========================================
     function updateSyncStatusUI(connected, label = '') {
       const statusEl = document.getElementById('sync-status-text');
       const badge = document.getElementById('custom-fb-badge');
@@ -3326,7 +3315,6 @@ window.openAddCategoryModal = function () {
 
     function parseFirebaseConfigInput(raw) {
       if (!raw || typeof raw !== 'string') return null;
-      // Extract only the { ... } object assigned to firebaseConfig if import lines were included
       let target = raw;
       const cfgMatch = raw.match(/firebaseConfig\s*=\s*(\{[\s\S]*?\})/);
       if (cfgMatch) {
@@ -3340,7 +3328,6 @@ window.openAddCategoryModal = function () {
         return JSON.parse(target);
       } catch (_) {
         try {
-          // Convert JS object literal keys/quotes safely
           const normalized = target
             .replace(/\/\/.*$/gm, '')
             .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -3495,9 +3482,6 @@ window.openAddCategoryModal = function () {
       showToast('Disconnected from Cloud Sync.', 'info');
     };
 
-    // ==========================================
-    // 4-DIGIT PIN LOCK ENGINE
-    // ==========================================
     function updatePinHeaderUI() {
       const hasPin = !!localStorage.getItem(PIN_STORAGE_KEY);
       const lbl = document.getElementById('pin-header-label');
@@ -3619,20 +3603,15 @@ window.openAddCategoryModal = function () {
       }
     });
 
-    // ==========================================
-    // SELF-CONTAINED PWA ENGINE (PNG ICON, MANIFEST, SERVICE WORKER & INSTALL PROMPT)
-    // ==========================================
     let deferredInstallPrompt = null;
 
     function setupSelfContainedPWA() {
       try {
-        // 1. Render crisp 512x512 PNG App Icon via offscreen HTML5 Canvas (#2D4A3E rounded square + white compass emblem)
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
 
-        // Rounded background (#2D4A3E)
         const r = 112;
         ctx.fillStyle = '#2D4A3E';
         ctx.beginPath();
@@ -3648,14 +3627,12 @@ window.openAddCategoryModal = function () {
         ctx.closePath();
         ctx.fill();
 
-        // Outer compass ring
         ctx.strokeStyle = '#FAF8F5';
         ctx.lineWidth = 22;
         ctx.beginPath();
         ctx.arc(256, 256, 138, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Compass needle / bridge diamond
         ctx.fillStyle = '#FAF8F5';
         ctx.beginPath();
         ctx.moveTo(256, 152);
@@ -3665,19 +3642,15 @@ window.openAddCategoryModal = function () {
         ctx.closePath();
         ctx.fill();
 
-        // Center pivot dot
         ctx.fillStyle = '#2D4A3E';
         ctx.beginPath();
         ctx.arc(256, 256, 18, 0, Math.PI * 2);
         ctx.fill();
 
         const pngDataUrl = canvas.toDataURL('image/png');
-
-        // Inject Apple Touch Icon for iPhone & iPad Home Screen
         const appleIconLink = document.getElementById('pwa-apple-icon');
         if (appleIconLink) appleIconLink.href = pngDataUrl;
 
-        // 2. Inject Dynamic Standalone Web App Manifest
         const manifestObj = {
           name: 'Desk & Life Bridge',
           short_name: 'Life Bridge',
@@ -3699,7 +3672,6 @@ window.openAddCategoryModal = function () {
         const manifestLink = document.getElementById('pwa-manifest-link');
         if (manifestLink) manifestLink.href = manifestUrl;
 
-        // 3. Register Inline Service Worker (when served over HTTPS) for offline/travel caching
         if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
           const swCode = `
             const CACHE_NAME = 'life-bridge-shell-v1';
@@ -3736,7 +3708,6 @@ window.openAddCategoryModal = function () {
       }
     }
 
-    // Listen for Desktop/Android PWA Install Prompt
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
