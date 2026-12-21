@@ -324,6 +324,19 @@
       <!-- TAB 1: DAILY TASKS                         -->
       <!-- ========================================== -->
       <section id="view-tasks" class="space-y-6">
+      <!-- Daily Reminder / Quote Banner -->
+        <div class="bg-sage-50/70 rounded-2xl border border-sage-200/80 px-4 py-3 flex items-center gap-3 shadow-2xs">
+          <div class="w-8 h-8 rounded-xl bg-white border border-sage-200/70 text-sage-600 flex items-center justify-center shrink-0">
+            <i data-lucide="quote" class="w-4 h-4"></i>
+          </div>
+          <input
+            type="text"
+            id="daily-reminder-input"
+            onchange="saveDailyReminder(this.value)"
+            placeholder="Write a quote or gentle reminder for yourself today..."
+            class="flex-1 bg-transparent text-sm italic text-stone-700 placeholder:text-stone-400 focus:outline-none"
+          />
+        </div>
         <!-- Quick Add Task Bar -->
         <div class="bg-white rounded-2xl border border-sand-200 p-4 shadow-2xs">
           <form id="add-task-form" onsubmit="handleAddTask(event)" class="flex flex-col sm:flex-row gap-3">
@@ -2899,9 +2912,24 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
           <span class="text-sm font-bold text-sage-700 money-value">${fmtRM(a.totalSpend)}</span>
         </div>`).join('') : '<p class="text-xs text-stone-400 italic py-4 text-center">No archived months yet.</p>';
     }
+window.saveDailyReminder = function (val) {
+      appState.dailyReminder = (val || '').trim();
+      saveState();
+      showToast('Reminder saved!', 'success');
+    };
 
+    function renderDailyReminder() {
+      const inp = document.getElementById('daily-reminder-input');
+      if (inp && document.activeElement !== inp) {
+        inp.value = appState.dailyReminder || '';
+      }
+    }
     function renderAll() {
       renderTasks();
+      function renderAll() {
+      renderTasks();
+      renderDailyReminder();
+      renderNotes();
       renderNotes();
       renderMoney();
       applySectionOrder();
