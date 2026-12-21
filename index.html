@@ -2924,12 +2924,10 @@ window.saveDailyReminder = function (val) {
         inp.value = appState.dailyReminder || '';
       }
     }
-    function renderAll() {
-      renderTasks();
+   
       function renderAll() {
       renderTasks();
       renderDailyReminder();
-      renderNotes();
       renderNotes();
       renderMoney();
       applySectionOrder();
