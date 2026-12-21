@@ -2560,7 +2560,39 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
       if (field === 'categoryId') {
         pendingParsedItems[idx].subTag = '';
         renderParsedItems();
+      } else if (field === 'isClaim') {
+        if (value && (!Array.isArray(pendingParsedItems[idx].paybacks) || !pendingParsedItems[idx].paybacks.length)) {
+          pendingParsedItems[idx].paybacks = [{ label: '', amount: pendingParsedItems[idx].amount || '' }];
+        }
+        renderParsedItems();
       }
+    };
+
+    window.addParsedPayback = function (idx) {
+      if (!pendingParsedItems[idx]) return;
+      if (!Array.isArray(pendingParsedItems[idx].paybacks)) pendingParsedItems[idx].paybacks = [];
+      pendingParsedItems[idx].paybacks.push({ label: '', amount: '' });
+      renderParsedItems();
+    };
+
+    window.updateParsedPayback = function (idx, pIdx, field, value) {
+      if (!pendingParsedItems[idx] || !Array.isArray(pendingParsedItems[idx].paybacks) || !pendingParsedItems[idx].paybacks[pIdx]) return;
+      pendingParsedItems[idx].paybacks[pIdx][field] = value;
+      const shareEl = document.getElementById(`parsed-share-${idx}`);
+      if (shareEl) {
+        const totalNum = Number(pendingParsedItems[idx].amount || 0);
+        const pbSum = pendingParsedItems[idx].paybacks.reduce((s, p) => s + Number(p.amount || 0), 0);
+        shareEl.textContent = fmtRM(Math.max(0, totalNum - pbSum));
+      }
+    };
+
+    window.removeParsedPayback = function (idx, pIdx) {
+      if (!pendingParsedItems[idx] || !Array.isArray(pendingParsedItems[idx].paybacks)) return;
+      pendingParsedItems[idx].paybacks.splice(pIdx, 1);
+      if (!pendingParsedItems[idx].paybacks.length) {
+        pendingParsedItems[idx].isClaim = false;
+      }
+      renderParsedItems();
     };
 
     window.resetAiModal = function () {
@@ -2634,6 +2666,25 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
         const activeCat = appState.categories.find((c) => c.id === item.categoryId);
         const tagOptions = '<option value="">No Sub-Tag</option>' + (activeCat?.tags || []).map((t) => `<option value="${t}" ${t === item.subTag ? 'selected' : ''}>${t}</option>`).join('');
         const accOptions = '<option value="">No Account Deduction</option>' + appState.assets.map((a) => `<option value="${a.id}" ${a.id === item.accountId ? 'selected' : ''}>${a.name}</option>`).join('');
+        const totalNum = Number(item.amount || 0);
+        const paybacksList = item.isClaim
+          ? (Array.isArray(item.paybacks) && item.paybacks.length ? item.paybacks : [{ label: '', amount: item.amount || '' }])
+          : [];
+        const pbSum = paybacksList.reduce((s, p) => s + Number(p.amount || 0), 0);
+        const myShare = Math.max(0, totalNum - pbSum);
+        const paybackInputHtml = item.isClaim ? `
+            <div class="pt-1.5 space-y-1.5 border-t border-amber-200/70">
+              ${paybacksList.map((pb, pIdx) => `
+                <div class="flex items-center gap-1.5">
+                  <input type="text" value="${(pb.label || '').replace(/"/g, '&quot;')}" oninput="window.updateParsedPayback(${idx}, ${pIdx}, 'label', this.value)" placeholder="Who / note (optional)" class="flex-1 px-2 py-1 text-xs bg-white border border-amber-200 rounded-lg focus:outline-none focus:border-amber-500" />
+                  <input type="number" step="0.01" value="${pb.amount}" oninput="window.updateParsedPayback(${idx}, ${pIdx}, 'amount', this.value)" placeholder="RM" class="w-24 px-2 py-1 text-xs bg-white border border-amber-300 rounded-lg focus:outline-none focus:border-amber-500" />
+                  <button type="button" onclick="window.removeParsedPayback(${idx}, ${pIdx})" class="p-1 text-stone-400 hover:text-red-500" title="Remove payback"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>`).join('')}
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <button type="button" onclick="window.addParsedPayback(${idx})" class="text-[11px] font-medium text-amber-700 hover:text-amber-800 hover:underline">+ Add Payback</button>
+                <span class="text-[11px] text-stone-500">Your share: <strong id="parsed-share-${idx}" class="text-stone-700">${fmtRM(myShare)}</strong></span>
+              </div>
+            </div>` : '';
         return `
           <div class="p-3 rounded-xl bg-cream border border-sand-200 space-y-2">
             <div class="flex items-center gap-2">
@@ -2650,6 +2701,7 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
               <input type="checkbox" ${item.isClaim ? 'checked' : ''} onchange="window.updateParsedItem(${idx}, 'isClaim', this.checked)" class="rounded text-amber-600" />
               <span>Pending Payback / Work Claim (owed to me)</span>
             </label>
+            ${paybackInputHtml}
           </div>`;
       }).join('');
       if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -2665,7 +2717,24 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
           if (a) a.balance = Number((Number(a.balance) - amt).toFixed(2));
         }
         if (item.isClaim) {
-          appState.paybacks.unshift({ id: 'p_' + Date.now() + Math.random().toString(36).slice(2, 5), desc: item.desc || 'Claim', amount: amt, date: todayStr, settled: false });
+          const list = Array.isArray(item.paybacks) && item.paybacks.length
+            ? item.paybacks
+            : [{ label: '', amount: amt }];
+          let pbTotal = 0;
+          list.forEach((pb) => {
+            const pbAmt = Math.max(0, Number(pb.amount || 0));
+            if (pbAmt > 0) {
+              pbTotal += pbAmt;
+              const claimDesc = pb.label && pb.label.trim()
+                ? `${item.desc || 'Claim'} (${pb.label.trim()})`
+                : (item.desc || 'Claim');
+              appState.paybacks.unshift({ id: 'p_' + Date.now() + Math.random().toString(36).slice(2, 5), desc: claimDesc, amount: pbAmt, date: todayStr, settled: false });
+            }
+          });
+          const myShare = Number(Math.max(0, amt - pbTotal).toFixed(2));
+          if (myShare > 0) {
+            appState.transactions.unshift({ id: 'tx_' + Date.now() + Math.random().toString(36).slice(2, 5), desc: item.desc || 'Expense', amount: myShare, categoryId: item.categoryId || 'other', subTag: item.subTag || '', isClaim: false, date: todayStr });
+          }
         } else {
           appState.transactions.unshift({ id: 'tx_' + Date.now() + Math.random().toString(36).slice(2, 5), desc: item.desc || 'Expense', amount: amt, categoryId: item.categoryId || 'other', subTag: item.subTag || '', isClaim: false, date: todayStr });
         }
