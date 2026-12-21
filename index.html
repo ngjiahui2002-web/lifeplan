@@ -697,7 +697,22 @@
                   onclick="openModal('custom-tag-modal')"
                   class="px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
                 >
-                  + Add Sub-Tag
+                  <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="openAddCategoryModal()"
+                    class="px-2.5 py-1.5 rounded-lg bg-sand-100 hover:bg-sand-200 text-stone-700 text-xs font-medium transition"
+                  >
+                    + Add Category
+                  </button>
+                  <button
+                    type="button"
+                    onclick="openModal('custom-tag-modal')"
+                    class="px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition"
+                  >
+                    + Add Sub-Tag
+                  </button>
+                </div>
                 </button>
               </div>
               <div id="category-breakdown-list" class="space-y-2"></div>
@@ -1244,7 +1259,44 @@
       </form>
     </div>
   </div>
-
+<!-- Add / Edit Main Category Modal -->
+  <div id="category-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-sand-100">
+        <h3 id="category-modal-title" class="text-base font-semibold text-stone-800">Add Category</h3>
+        <button type="button" onclick="closeModal('category-modal')" class="text-stone-400 hover:text-stone-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleSaveCategory(event)" class="space-y-3">
+        <input type="hidden" id="edit-cat-id" value="" />
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">Category Name</label>
+          <input type="text" id="edit-cat-name" required placeholder="e.g., Pets, Hobbies, Education" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">Icon</label>
+          <select id="edit-cat-icon" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500">
+            <option value="tag">🏷️ Tag (General)</option>
+            <option value="utensils">🍽️ Food & Drinks</option>
+            <option value="car">🚗 Transport & Fuel</option>
+            <option value="receipt">🧾 Bills & Subs</option>
+            <option value="shopping-bag">🛍️ Shopping & Errands</option>
+            <option value="heart-pulse">❤️ Health & Self-Care</option>
+            <option value="gift">🎁 Social & Gifts</option>
+            <option value="plane">✈️ Travel & Trips</option>
+            <option value="briefcase">💼 Work / Claims</option>
+            <option value="home">🏠 Home</option>
+            <option value="book-open">📚 Learning / Books</option>
+            <option value="gamepad-2">🎮 Entertainment</option>
+            <option value="more-horizontal">••• Other</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="delete-cat-btn" onclick="handleDeleteCategory()" class="hidden px-3 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50">Delete</button>
+          <button type="submit" class="ml-auto px-5 py-2 bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium rounded-xl transition">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <!-- 10. Budget Target, Archive & Reset Month Modals -->
   <div id="budget-modal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-sand-200 max-w-sm w-full p-6 shadow-xl space-y-4">
@@ -2772,13 +2824,16 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
             </div>` : '';
           return `
             <div class="p-2.5 rounded-xl bg-cream/60 border border-sand-200/70">
-              <button type="button" onclick="toggleCategoryExpand('${c.id}')" class="w-full flex items-center justify-between text-left">
-                <span class="flex items-center gap-2 text-xs font-medium text-stone-700">
-                  <i data-lucide="${c.icon || 'tag'}" class="w-4 h-4 text-sage-600"></i>
-                  <span>${c.name}</span>
-                </span>
-                <span class="text-xs font-semibold text-stone-800 money-value">${fmtRM(total)}</span>
-              </button>
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="toggleCategoryExpand('${c.id}')" class="flex-1 flex items-center justify-between text-left min-w-0">
+                  <span class="flex items-center gap-2 text-xs font-medium text-stone-700 truncate">
+                    <i data-lucide="${c.icon || 'tag'}" class="w-4 h-4 text-sage-600 shrink-0"></i>
+                    <span class="truncate">${c.name}</span>
+                  </span>
+                  <span class="text-xs font-semibold text-stone-800 money-value shrink-0">${fmtRM(total)}</span>
+                </button>
+                <button type="button" onclick="event.stopPropagation(); openEditCategoryModal('${c.id}')" class="p-1 text-stone-400 hover:text-sage-600 shrink-0" title="Edit category"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              </div>
               ${tagsHtml}
             </div>`;
         }).join('');
@@ -2960,7 +3015,65 @@ window.saveDailyReminder = function (val) {
       renderMoney();
       if (typeof lucide !== 'undefined') lucide.createIcons();
     };
+window.openAddCategoryModal = function () {
+      document.getElementById('edit-cat-id').value = '';
+      document.getElementById('edit-cat-name').value = '';
+      document.getElementById('edit-cat-icon').value = 'tag';
+      document.getElementById('category-modal-title').textContent = 'Add Category';
+      document.getElementById('delete-cat-btn').classList.add('hidden');
+      openModal('category-modal');
+    };
 
+    window.openEditCategoryModal = function (catId) {
+      const cat = appState.categories.find((c) => c.id === catId);
+      if (!cat) return;
+      document.getElementById('edit-cat-id').value = cat.id;
+      document.getElementById('edit-cat-name').value = cat.name;
+      document.getElementById('edit-cat-icon').value = cat.icon || 'tag';
+      document.getElementById('category-modal-title').textContent = 'Edit Category';
+      document.getElementById('delete-cat-btn').classList.toggle('hidden', appState.categories.length <= 1);
+      openModal('category-modal');
+    };
+
+    window.handleSaveCategory = function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-cat-id').value;
+      const name = document.getElementById('edit-cat-name').value.trim();
+      const icon = document.getElementById('edit-cat-icon').value || 'tag';
+      if (!name) return;
+      if (id) {
+        const cat = appState.categories.find((c) => c.id === id);
+        if (cat) {
+          cat.name = name;
+          cat.icon = icon;
+        }
+        showToast(`Updated category "${name}"`, 'success');
+      } else {
+        const newId = 'cat_' + Date.now();
+        appState.categories.push({ id: newId, name, icon, tags: [] });
+        expandedCategoryIds[newId] = true;
+        showToast(`Added category "${name}"`, 'success');
+      }
+      closeModal('category-modal');
+      saveState();
+    };
+
+    window.handleDeleteCategory = function () {
+      const id = document.getElementById('edit-cat-id').value;
+      if (!id || appState.categories.length <= 1) return;
+      const cat = appState.categories.find((c) => c.id === id);
+      appState.categories = appState.categories.filter((c) => c.id !== id);
+      const fallbackId = appState.categories[0]?.id || 'other';
+      appState.transactions.forEach((t) => {
+        if (t.categoryId === id) {
+          t.categoryId = fallbackId;
+          t.subTag = '';
+        }
+      });
+      closeModal('category-modal');
+      saveState();
+      showToast(`Removed category "${cat?.name || ''}"`, 'info');
+    };
     window.handleAddCustomSubTag = function (e) {
       e.preventDefault();
       const catId = document.getElementById('custom-tag-category-select').value;
