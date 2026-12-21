@@ -1201,7 +1201,7 @@
           </div>
           <div>
             <label class="block text-xs text-stone-500 mb-1">Date</label>
-            <input type="text" id="edit-tx-date" placeholder="19 Dec" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl" />
+            <input type="date" id="edit-tx-date" class="w-full px-3 py-2 text-sm bg-cream border border-sand-200 rounded-xl focus:outline-none focus:border-sage-500" />
           </div>
         </div>
         <div>
@@ -1597,6 +1597,75 @@
       saveState();
     };
 
+    let draggedTxId = null;
+    window.onTxDragStart = function (e, id) {
+      e.stopPropagation();
+      draggedTxId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.classList.add('opacity-50');
+    };
+    window.onTxDragEnd = function (e) {
+      e.stopPropagation();
+      e.currentTarget.classList.remove('opacity-50');
+      draggedTxId = null;
+    };
+    window.onTxDragOver = function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+    };
+    window.onTxDrop = function (e, targetId) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!draggedTxId || draggedTxId === targetId) return;
+      const fromIdx = appState.transactions.findIndex((x) => x.id === draggedTxId);
+      const toIdx = appState.transactions.findIndex((x) => x.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const [moved] = appState.transactions.splice(fromIdx, 1);
+      appState.transactions.splice(toIdx, 0, moved);
+      draggedTxId = null;
+      saveState();
+    };
+    window.moveTxStep = function (id, dir, e) {
+      if (e) e.stopPropagation();
+      const idx = appState.transactions.findIndex((x) => x.id === id);
+      const target = idx + dir;
+      if (idx === -1 || target < 0 || target >= appState.transactions.length) return;
+      const tmp = appState.transactions[idx];
+      appState.transactions[idx] = appState.transactions[target];
+      appState.transactions[target] = tmp;
+      saveState();
+    };
+
+    function getLocalTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatShortDateToISO(shortStr) {
+      if (!shortStr) return getLocalTodayISO();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(shortStr)) return shortStr;
+      const year = new Date().getFullYear();
+      const parsed = new Date(`${shortStr} ${year}`);
+      if (isNaN(parsed.getTime())) return getLocalTodayISO();
+      const y = parsed.getFullYear();
+      const m = String(parsed.getMonth() + 1).padStart(2, '0');
+      const d = String(parsed.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatISOToShortDate(isoStr) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(dt.getTime())) return isoStr;
+      return dt.toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
+    }
+
     let dragCtx = { type: null, id: null };
 
     window.onBlockDragStart = function (type, id, ev) {
@@ -1967,7 +2036,7 @@
       document.getElementById('edit-tx-id').value = t.id;
       document.getElementById('edit-tx-desc').value = t.desc || '';
       document.getElementById('edit-tx-amount').value = t.amount || 0;
-      document.getElementById('edit-tx-date').value = t.date || '';
+      document.getElementById('edit-tx-date').value = formatShortDateToISO(t.date || '');
       populateCategoryDropdown('edit-tx-category');
       document.getElementById('edit-tx-category').value = t.isTransfer ? 'other' : (t.categoryId || 'other');
       syncEditTxSubTags(t.isTransfer ? '' : (t.subTag || ''));
@@ -1995,7 +2064,8 @@
       if (!t) return;
       t.desc = document.getElementById('edit-tx-desc').value.trim();
       t.amount = parseFloat(document.getElementById('edit-tx-amount').value) || 0;
-      t.date = document.getElementById('edit-tx-date').value.trim();
+      const rawDate = document.getElementById('edit-tx-date').value.trim();
+      t.date = rawDate ? formatISOToShortDate(rawDate) : t.date;
       if (!t.isTransfer) {
         t.categoryId = document.getElementById('edit-tx-category').value;
         t.subTag = document.getElementById('edit-tx-subtag').value;
@@ -2863,7 +2933,7 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
         txEl.innerHTML = visibleTxs.length ? visibleTxs.map((t) => {
           if (t.isTransfer) {
             return `
-              <div class="py-2.5 flex items-center justify-between gap-2">
+              <div draggable="true" ondragstart="onTxDragStart(event, '${t.id}')" ondragend="onTxDragEnd(event)" ondragover="onTxDragOver(event)" ondrop="onTxDrop(event, '${t.id}')" class="py-2.5 flex items-center justify-between gap-2">
                 <button type="button" onclick="openEditTxModal('${t.id}')" class="text-left min-w-0 flex-1">
                   <p class="text-sm font-medium text-stone-800 truncate">${t.desc}</p>
                   <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-stone-400">
@@ -2871,8 +2941,10 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
                     <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-medium">Transfer</span>
                   </div>
                 </button>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-sm font-semibold text-sky-700 money-value">${fmtRM(t.amount)}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="text-sm font-semibold text-sky-700 money-value mr-0.5">${fmtRM(t.amount)}</span>
+                  <button type="button" onclick="moveTxStep('${t.id}', -1, event)" class="p-0.5 text-stone-300 hover:text-stone-600" title="Move up"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" onclick="moveTxStep('${t.id}', 1, event)" class="p-0.5 text-stone-300 hover:text-stone-600" title="Move down"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
                   <button type="button" onclick="openEditTxModal('${t.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit date or note"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                   <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1 text-stone-400 hover:text-red-500" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>
@@ -2880,7 +2952,7 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
           }
           const cat = appState.categories.find((c) => c.id === t.categoryId)?.name || 'Other';
           return `
-            <div class="py-2.5 flex items-center justify-between gap-2">
+            <div draggable="true" ondragstart="onTxDragStart(event, '${t.id}')" ondragend="onTxDragEnd(event)" ondragover="onTxDragOver(event)" ondrop="onTxDrop(event, '${t.id}')" class="py-2.5 flex items-center justify-between gap-2">
               <button type="button" onclick="openEditTxModal('${t.id}')" class="text-left min-w-0 flex-1">
                 <p class="text-sm font-medium text-stone-800 truncate">${t.desc}</p>
                 <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-stone-400">
@@ -2888,8 +2960,10 @@ Return ONLY valid JSON array of objects with keys: desc (string), amount (number
                   ${t.subTag ? `<span class="px-1.5 py-0.5 rounded bg-sage-50 text-sage-700 font-medium">${t.subTag}</span>` : ''}
                 </div>
               </button>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-sm font-semibold text-stone-800 money-value">${fmtRM(t.amount)}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="text-sm font-semibold text-stone-800 money-value mr-0.5">${fmtRM(t.amount)}</span>
+                <button type="button" onclick="moveTxStep('${t.id}', -1, event)" class="p-0.5 text-stone-300 hover:text-stone-600" title="Move up"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="moveTxStep('${t.id}', 1, event)" class="p-0.5 text-stone-300 hover:text-stone-600" title="Move down"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
                 <button type="button" onclick="openEditTxModal('${t.id}')" class="p-1 text-stone-400 hover:text-sage-600" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1 text-stone-400 hover:text-red-500" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
